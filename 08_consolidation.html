@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハル塾：圧密沈下・徹底攻略</title>
+    <style>
+        :root { --haru-red: #b71c1c; --bg-gray: #f4f6f8; }
+        body { font-family: sans-serif; background: var(--bg-gray); padding: 15px; margin: 0; color: #333; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .q-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--haru-red); margin-bottom: 15px; padding-bottom: 5px; }
+        .q-text { font-weight: bold; line-height: 1.6; margin-bottom: 20px; min-height: 3em; }
+        .btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 12px; text-align: left; background: white; font-size: 0.95em; cursor: pointer; transition: 0.2s; box-sizing: border-box; }
+        .btn:active { background: #f0f0f0; }
+        
+        .result-area { display: none; text-align: center; margin-top: 15px; }
+        .haru-img { width: 180px; height: 180px; object-fit: cover; border-radius: 15px; margin: 10px 0; border: 3px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .judge-msg { font-size: 1.2em; font-weight: bold; margin: 10px 0; }
+        .exp-text { text-align: left; font-size: 0.85em; color: #555; background: #f9f9f9; padding: 15px; border-radius: 10px; line-height: 1.5; white-space: pre-wrap; }
+        .next-btn { width: 100%; padding: 15px; background: #546e7a; color: white; border: none; border-radius: 12px; margin-top: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="q-header">
+            <span style="color:var(--haru-red); font-weight:bold;">👠 圧密編</span>
+            <span id="progress">1 / 25</span>
+        </div>
+        
+        <div id="quiz-ui">
+            <div class="q-text" id="q-text">問題読み込み中...</div>
+            <div id="options"></div>
+        </div>
+
+        <div id="result-area" class="result-area">
+            <div id="judge-msg" class="judge-msg"></div>
+            <img id="haru-feedback" src="" class="haru-img">
+            <div class="exp-text" id="exp-text"></div>
+            <button class="next-btn" onclick="nextQ()">次の問題へ進む</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "圧密現象を「有効応力の原理」で説明した際、正しいものは？", a: ["全応力 = 有効応力 - 間隙水圧", "有効応力 = 全応力 - 間隙水圧", "有効応力 = 間隙水圧", "全応力 = 間隙水圧"], c: 2, e: "これ、基本中の基本よ。土の骨格が受け持つ『有効応力』が増えることで沈下が進むの。" },
+    { q: "圧密による体積減少の主な原因は？", a: ["土粒子の圧縮", "土粒子の破砕", "間隙水の排出", "空気の圧縮"], c: 3, e: "飽和粘土地盤では、水が抜けた分だけ隙間が押しつぶされて沈下するのね。" },
+    { q: "圧密試験の結果から得られる「e - log p 曲線」の「e」が表すものは？", a: ["弾性係数", "間隙比", "有効応力", "圧密係数"], c: 2, e: "縦軸の間隙比(e)と、横軸の荷重の対数(log p)の関係から、圧縮特性を読み取るわ。" },
+    { q: "粘土の圧縮しやすさを表す指標「圧縮指数」の記号は？", a: ["Cv", "Cc", "Mv", "Ch"], c: 2, e: "Cc(Compression Index)よ。この値が大きいほど、その土は『よく縮む』ということね。" },
+    { q: "圧密の速さを支配する「圧密係数」の記号は？", a: ["Cc", "Cv", "Pc", "e0"], c: 2, e: "Cv(Coefficient of Consolidation)ね。透水性と圧縮性の両方が関係してくるわ。" },
+    { q: "地盤が過去に受けた最大の荷重を何と呼ぶ？", a: ["有効上載圧", "圧密降伏応力（先行圧密荷重）", "破壊荷重", "残留応力"], c: 2, e: "Pcと書くわ。現在の荷重がPcを超えると、沈下が一気に加速するから要注意よ。" },
+    { q: "現在の有効土かぶり圧(P0)と圧密降伏応力(Pc)が等しい地盤を何と呼ぶ？", a: ["過圧密地盤", "正規圧密地盤", "超軟弱地盤", "飽和地盤"], c: 2, e: "現在の重みが『過去最高』の状態。ここから少しでも荷重を増すと沈下が始まるわ。" },
+    { q: "テルツァギの圧密理論において、圧密時間は排水距離の何倍に比例する？", a: ["1倍（比例）", "2倍", "2乗に比例", "2乗に反比例"], c: 3, e: "排水距離が2倍になると、圧密完了には4倍の時間がかかるの。だからドレーン工法が有効なのね。" },
+    { q: "粘土地盤の一次圧密が終了した後に、一定荷重下で続く沈下を何と呼ぶ？", a: ["即時沈下", "二次圧密（クリープ）", "側方流動", "液状化"], c: 2, e: "水が抜けた後も、土の骨格自体がじわじわ変形する現象よ。有機質土などで顕著ね。" },
+    { q: "沈下を早めるために砂の柱を地中に設置する工法は？", a: ["サンドコンパクションパイル工法", "サンドドレーン工法", "深層混合処理工法", "薬液注入工法"], c: 2, e: "水が逃げる『逃げ道（排水路）』を短くして、圧密をスピードアップさせるのよ。" },
+    { q: "プラスチック製の板状ドレーン材を用いる工法は？", a: ["ペーパードレーン（ボードドレーン）工法", "深層混合処理", "真空圧密", "プレローディング"], c: 1, e: "砂を使わないから施工が早くて、最近の主流ね。" },
+    { q: "盛り土の前にあらかじめ大きな荷重を載せて沈下を終わらせる工法は？", a: ["表層処理工法", "プレローディング工法", "置換工法", "軽量盛土工法"], c: 2, e: "先に沈ませておく。地味だけど確実な方法よ。" },
+    { q: "大気圧を利用して地盤を締め固める工法は？", a: ["ウェルポイント工法", "真空圧密工法", "静的締固め工法", "薬液注入工法"], c: 2, e: "シートで覆って中を真空にすることで、大気圧で地盤をギュッと押さえつけるの。" },
+    { q: "軟弱粘土を強固な地盤に作り替えるためにセメント等を攪拌する工法は？", a: ["ドレーン工法", "深層混合処理工法（CDM等）", "圧密工法", "サンドマット工法"], c: 2, e: "圧密させるのではなく、固めて沈下そのものを防ぐ考え方ね。" },
+    { q: "圧密沈下によって発生する被害として、間違っているものは？", a: ["構造物の不等沈下", "埋設管の破断", "噴砂現象", "周辺地盤の引込み沈下"], c: 3, e: "噴砂は液状化の現象よ。圧密はもっと静かに、でも確実に壊していくわ。" },
+    { q: "地盤の圧密特性を知るための標準的な室内試験は？", a: ["一軸圧縮試験", "三軸圧縮試験", "標準圧密試験（段階載荷）", "CBR試験"], c: 3, e: "24時間ごとに荷重を倍々に増やしていく、あの根気のいる試験よ。" },
+    { q: "過圧密比（OCR）の定義は？", a: ["P0 / Pc", "Pc / P0", "Cc / Cv", "e / p"], c: 2, e: "OCR = Pc / P0。これが1より大きいと『過圧密』、1なら『正規圧密』よ。" },
+    { q: "圧密計算において、層厚が2倍になると最終沈下量はどうなる？", a: ["変わらない", "2倍になる", "4倍になる", "半分になる"], c: 2, e: "沈下量は層厚(H)に比例するわ。厚い粘土層ほど恐ろしいわね。" },
+    { q: "不等沈下を防ぐために、橋台と盛り土の間に設置される構造物は？", a: ["重力式擁壁", "アプローチスラブ（踏掛版）", "落石防護網", "遮音壁"], c: 2, e: "段差を滑らかにつないで、走行性を確保するための工夫よ。" },
+    { q: "圧密中、有効応力の増加分は、何が減少した分と等しい？", a: ["全応力", "過剰間隙水圧", "土の粘着力", "透水係数"], c: 2, e: "水が担っていた負担を、土の粒子にバトンタッチしていくプロセス、それが圧密よ。" },
+    { q: "サンドマット工法の主な役割は？", a: ["地盤を固くする", "施工機械のトラフィカビリティー確保と排水促進", "地震を防ぐ", "地下水位を上げる"], c: 2, e: "重機が乗れるようにしつつ、下から上がってきた水を横に逃がす大事な役割があるわ。" },
+    { q: "圧密係数Cvの単位は一般的にどれ？", a: ["kN/m2", "cm2/day", "無次元", "m/sec"], c: 2, e: "面積 / 時間 の単位になるわ。1日あたりどれくらいの面積分、圧密が波及するか、ね。" },
+    { q: "正規圧密粘土において、荷重を増やした時の間隙比の変化を示す係数は？", a: ["膨張指数 Ce", "圧縮指数 Cc", "変形係数 E", "ポアソン比"], c: 2, e: "Ccね。e - log p曲線の直線部分の傾きのことよ。" },
+    { q: "粘土層の上下が砂層の場合（両面排水）、排水距離dはどうなる？", a: ["層厚Hと同じ", "層厚Hの半分", "層厚Hの2倍", "ゼロ"], c: 2, e: "水が上下に近い方へ逃げられるから、排水距離は半分（H/2）になって圧密が早まるわ。" },
+    { q: "圧密管理で用いられる「アサオカ法」とは？", a: ["試験機の名", "観測沈下量から将来の沈下を予測する手法", "薬液の配合計算式", "N値の補正法"], c: 2, e: "現場の沈下実測データから、最終的にどこまで沈むか、いつ終わるかを予測する実務的な手法よ。" }
+];
+
+let cur = 0;
+
+function loadQ() {
+    const data = quizData[cur];
+    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
+    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const opts = document.getElementById('options');
+    opts.innerHTML = '';
+    data.a.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.innerText = (i+1) + ". " + t;
+        b.onclick = () => check(i+1);
+        opts.appendChild(b);
+    });
+    document.getElementById('quiz-ui').style.display = 'block';
+    document.getElementById('result-area').style.display = 'none';
+}
+
+function check(ans) {
+    const data = quizData[cur];
+    const res = document.getElementById('result-area');
+    const msg = document.getElementById('judge-msg');
+    const img = document.getElementById('haru-feedback');
+    const exp = document.getElementById('exp-text');
+    
+    document.getElementById('quiz-ui').style.display = 'none';
+    res.style.display = 'block';
+    
+    if(ans === data.c) {
+        msg.innerText = "❤️ 正解よ、ユウキ！";
+        msg.style.color = "#2e7d32";
+        img.src = "002.jpeg";
+        exp.innerText = data.e;
+    } else {
+        msg.innerText = "👠 落ち着いて、もう一度。";
+        msg.style.color = "#c62828";
+        img.src = "003.jpeg";
+        exp.innerText = "答えは「" + data.a[data.c-1] + "」よ。\n" + data.e;
+    }
+}
+
+function nextQ() {
+    cur++;
+    if(cur >= quizData.length) {
+        // 全問終了時の処理を書き換え
+        const opts = document.getElementById('options');
+        const qText = document.getElementById('q-text');
+        
+        qText.innerText = "🎉 全問終了！お疲れ様、ユウキ。";
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        document.getElementById('progress').innerText = "Complete!";
+        
+        // 選択肢エリアをクリアして、終了後のナビボタンを設置
+        opts.innerHTML = `
+            <div style="text-align:center; padding:20px; background:#e1f5fe; border-radius:15px; margin-bottom:15px;">
+                <p style="font-weight:bold; color:#01579b;">圧密のマスターまであと一歩ね！<br>どうする？</p>
+            </div>
+            <button class="next-btn" style="background:#2e7d32;" onclick="location.reload()">🔄 もう一度1問目から解く</button>
+            <button class="next-btn" style="background:#b71c1c;" onclick="location.href='index.html'">🏠 目次（ポータル）に戻る</button>
+        `;
+        return; // ここで処理を抜ける
+    }
+    loadQ();
+}
+loadQ();
+</script>
+</body>
+</html>

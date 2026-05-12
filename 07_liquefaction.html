@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハル塾：液状化・徹底攻略</title>
+    <style>
+        :root { --haru-red: #b71c1c; --bg-gray: #f4f6f8; }
+        body { font-family: sans-serif; background: var(--bg-gray); padding: 15px; margin: 0; color: #333; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .q-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--haru-red); margin-bottom: 15px; padding-bottom: 5px; }
+        .q-text { font-weight: bold; line-height: 1.6; margin-bottom: 20px; min-height: 3em; }
+        .btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 12px; text-align: left; background: white; font-size: 0.95em; cursor: pointer; transition: 0.2s; box-sizing: border-box; }
+        .btn:active { background: #f0f0f0; }
+        
+        .result-area { display: none; text-align: center; margin-top: 15px; }
+        .haru-img { width: 180px; height: 180px; object-fit: cover; border-radius: 15px; margin: 10px 0; border: 3px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .judge-msg { font-size: 1.2em; font-weight: bold; margin: 10px 0; }
+        .exp-text { text-align: left; font-size: 0.85em; color: #555; background: #f9f9f9; padding: 15px; border-radius: 10px; line-height: 1.5; }
+        .next-btn { width: 100%; padding: 15px; background: #546e7a; color: white; border: none; border-radius: 12px; margin-top: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="q-header">
+            <span style="color:var(--haru-red); font-weight:bold;">👠 液状化編</span>
+            <span id="progress">1 / 25</span>
+        </div>
+        
+        <div id="quiz-ui">
+            <div class="q-text" id="q-text">問題読み込み中...</div>
+            <div id="options"></div>
+        </div>
+
+        <div id="result-area" class="result-area">
+            <div id="judge-msg" class="judge-msg"></div>
+            <img id="haru-feedback" src="" class="haru-img">
+            <div class="exp-text" id="exp-text"></div>
+            <button class="next-btn" onclick="nextQ()">次の問題へ進む</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "液状化が発生しやすい土質条件として、最も適切なものは？", a: ["粒径が揃った緩い砂地盤", "粘土分が40%以上の地盤", "締固まった礫質土", "均等係数が極めて大きい砂"], c: 1, e: "粒径が揃っている（均等係数が小さい）砂は、隙間が多く液状化の典型的なターゲットよ。" },
+    { q: "液状化のメカニズムにおいて、地震時に急激に上昇するものは？", a: ["有効応力", "全応力", "過剰間隙水圧", "土粒子の摩擦力"], c: 3, e: "過剰間隙水圧が上昇し、有効応力がゼロになることで土が液体のように振る舞うの。" },
+    { q: "液状化判定に用いるFL値において、液状化の恐れがあると判定される基準は？", a: ["FL > 1.5", "FL ≦ 1.0", "FL > 2.0", "FL = 5.0"], c: 2, e: "FL値が1.0以下の場合、抵抗力よりせん断力が勝っていると判断されるわ。" },
+    { q: "地盤の液状化指数PL値の説明として正しいものは？", a: ["地表面の沈下量を示す", "FL値を深さ方向に積分し、地盤全体の液状化の程度を示す", "N値の平均値のこと", "地下水位の深さを示す"], c: 2, e: "PL値が大きいほど、地盤全体としての被害（噴砂や沈下）が大きくなると予測されるわ。" },
+    { q: "密度増大による液状化対策工法はどれ？", a: ["薬液注入工法", "サンドコンパクションパイル工法", "深層混合処理工法", "ディープウェル工法"], c: 2, e: "振動や叩き込みで土の密度を上げ、間隙を減らすのがSCP工法の基本ね。" },
+    { q: "地下水位を低下させて液状化を防ぐ工法は？", a: ["静的圧入工法", "固結工法", "排水工法（グラベルドレーン等）", "降水法（地下水位低下工法）"], c: 4, e: "地下水位を下げて不飽和状態にすれば、原理的に液状化は起きなくなるわ。" },
+    { q: "液状化判定に必要な『細粒分含有率（FC）』は、どの試験で求める？", a: ["液性限界試験", "土の粒度試験", "標準貫入試験", "土粒子の密度試験"], c: 2, e: "75μmふるいを通過する割合（FC）は、液状化強度補正において極めて重要よ。" },
+    { q: "『FL = R / L』における L が表すものは？", a: ["土の動的せん断強度比", "地震時せん断応力比", "液状化抵抗比", "深度係数"], c: 2, e: "Lは地震によって地盤に働く「攻め」の力。Rは地盤の「守り」の力（抵抗）ね。" },
+    { q: "格子状固結工法の主な目的は？", a: ["地盤の透水性を高める", "周辺地盤の密度を上げる", "せん断変形を抑制し、間隙水圧の上昇を抑える", "地下水位を上げる"], c: 3, e: "地盤を壁体で囲い、地震時の「ゆがみ」を抑え込むことで液状化を防ぐのよ。" },
+    { q: "道路橋示方書等で、液状化判定の対象となる深度は一般的に？", a: ["地表面から5m以内", "地表面から20m以内", "支持層まで全て", "地下水位以下50m"], c: 2, e: "一般的には20m以内の飽和砂質土層が判定対象とされることが多いわね。" },
+    // ... (以下、25問分までデータを継続)
+    { q: "噴砂（ボイリング）が発生する直接の原因は？", a: ["有効応力の増大", "全応力の減少", "過剰間隙水圧の消散過程での水と砂の噴出", "地表面の乾燥"], c: 3, e: "高まった水圧が逃げ場を探して、砂と一緒に地表へ噴き出す現象よ。" },
+    { q: "締固めが困難な既存構造物の直下で行われる対策工法として多いのは？", a: ["サンドコンパクション", "薬液注入工法", "重錘落下締固め", "振動ローラ"], c: 2, e: "狭い場所や構造物直下では、隙間から注入できる薬液注入や小口径の工法が選ばれるわ。" },
+    { q: "液状化強度比Rを求める際、N値を補正する主な理由は？", a: ["測定誤差をなくすため", "有効上載圧や細粒分の影響を考慮するため", "試験時間を短縮するため", "打撃回数を増やすため"], c: 2, e: "深い場所ほどN値が大きく出やすいため、上載圧での補正（N1値）が必要なの。" },
+    { q: "グラベルドレーン工法の効果は？", a: ["地盤を固化する", "間隙水圧を速やかに消散させる", "土の粘着力を高める", "地盤を重くする"], c: 2, e: "砕石の柱を作ることで、上昇しようとする水圧を逃がす道（排水路）を作るのよ。" },
+    { q: "レベル2地震動に対する液状化検討が必要になった主な契機は？", a: ["関東大震災", "兵庫県南部地震（阪神淡路）", "能登半島地震", "チリ地震"], c: 2, e: "阪神淡路大震災での甚大な液状化被害を受けて、設計体系が大きく見直されたわ。" },
+    { q: "細粒分含有率（FC）が非常に高い地盤での液状化特性は？", a: ["全く液状化しない", "砂よりも液状化しやすい", "液状化しにくいが、一度起きると再堆積に時間がかかる", "N値が0になる"], c: 3, e: "細粒分が多いと粘り気が出て液状化強度は上がるけれど、沈下が長引く特徴があるわ。" },
+    { q: "液状化によって構造物に発生する「浮き上がり」の対象は？", a: ["重いコンクリートビル", "マンホールや埋設管などの軽量な構造物", "直接基礎の擁壁", "杭基礎の橋脚"], c: 2, e: "比重が周囲の液状化土より軽い構造物は、浮力によって浮き上がってしまうの。" },
+    { q: "地盤の応力履歴（過圧密）が液状化強度に与える影響は？", a: ["強度を下げる", "強度を上げる", "影響を与えない", "N値が下がる"], c: 2, e: "過去に大きな力を受けた（締まった）履歴がある地盤は、液状化に対して強くなるわ。" },
+    { q: "深層混合処理（CDM等）による液状化対策の原理は？", a: ["密度増大", "排水促進", "固結（せん断強度増大）", "水位低下"], c: 3, e: "セメント系固化材を混ぜて「岩」のように固めてしまう、最も確実な方法の一つね。" },
+    { q: "液状化判定時の「地下水位」はどう設定するのが一般的？", a: ["調査時の水位", "設計期間中の年間平均水位", "設計期間中に想定される最も高い水位", "地表面"], c: 3, e: "安全側（液状化しやすい条件）に見るため、既往最高水位など高めの水位を設定するわ。" },
+    { q: "標準貫入試験のN値がいくつ以下だと液状化の注意が必要とされることが多い？", a: ["N=50以上", "N=20以下", "N=5以下", "N値に関係なく発生する"], c: 2, e: "一般にN値20以下（特に15以下）の緩い砂地盤が危険視されるわね。" },
+    { q: "液状化による橋梁の被害で、最も代表的なものは？", a: ["橋脚の破断", "桁の落下（落橋）", "伸縮装置のわずかなズレ", "塗装の剥離"], c: 2, e: "側方流動によって下部構造が移動し、桁を支えきれなくなって落ちる現象が怖いの。" },
+    { q: "「側方流動」が発生しやすい地形条件は？", a: ["平坦な内陸部", "護岸などの自由面がある傾斜地や臨海部", "山岳部の岩盤", "地下水位が深い場所"], c: 2, e: "液状化した土が海側などの低い方へ「流れる」現象。護岸の崩壊を伴うことが多いわ。" },
+    { q: "プレローディング工法の目的は？", a: ["先行して荷重を載せ、地盤を締固める", "杭を先に打つ", "薬液を注入する", "地盤を冷やす"], c: 1, e: "事前に盛り土などで圧密・締固めを促進させ、地震時の変形を抑える手法よ。" },
+    { q: "技術士試験において、液状化の記述で最も重要な視点は？", a: ["計算式の暗記", "メカニズム・判定・対策の論理的なつながり", "特定の工法のメーカー名", "地震の歴史"], c: 2, e: "「なぜ起きるか」「どう評価するか」「どう防ぐか」を、現場条件（砂防や道路等）に合わせて書くことが合格への近道よ。" }
+];
+
+let cur = 0;
+
+function loadQ() {
+    const data = quizData[cur];
+    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
+    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const opts = document.getElementById('options');
+    opts.innerHTML = '';
+    data.a.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.innerText = (i+1) + ". " + t;
+        b.onclick = () => check(i+1);
+        opts.appendChild(b);
+    });
+    document.getElementById('quiz-ui').style.display = 'block';
+    document.getElementById('result-area').style.display = 'none';
+}
+
+function check(ans) {
+    const data = quizData[cur];
+    const res = document.getElementById('result-area');
+    const msg = document.getElementById('judge-msg');
+    const img = document.getElementById('haru-feedback');
+    const exp = document.getElementById('exp-text');
+    
+    document.getElementById('quiz-ui').style.display = 'none';
+    res.style.display = 'block';
+    
+    if(ans === data.c) {
+        msg.innerText = "❤️ 正解よ、ユウキ！";
+        msg.style.color = "#2e7d32";
+        img.src = "002.jpeg"; // 正解時の私
+        exp.innerText = data.e;
+    } else {
+        msg.innerText = "👠 落ち着いて、もう一度。";
+        msg.style.color = "#c62828";
+        img.src = "003.jpeg"; // 間違えた時の私
+        exp.innerText = "答えは「" + data.a[data.c-1] + "」よ。\n" + data.e;
+    }
+}
+
+function nextQ() {
+    cur++;
+    if(cur >= quizData.length) {
+        // 全問終了時の処理を書き換え
+        const opts = document.getElementById('options');
+        const qText = document.getElementById('q-text');
+        
+        qText.innerText = "🎉 全問終了！お疲れ様、ユウキ。";
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        document.getElementById('progress').innerText = "Complete!";
+        
+        // 選択肢エリアをクリアして、終了後のナビボタンを設置
+        opts.innerHTML = `
+            <div style="text-align:center; padding:20px; background:#e1f5fe; border-radius:15px; margin-bottom:15px;">
+                <p style="font-weight:bold; color:#01579b;">圧密のマスターまであと一歩ね！<br>どうする？</p>
+            </div>
+            <button class="next-btn" style="background:#2e7d32;" onclick="location.reload()">🔄 もう一度1問目から解く</button>
+            <button class="next-btn" style="background:#b71c1c;" onclick="location.href='index.html'">🏠 目次（ポータル）に戻る</button>
+        `;
+        return; // ここで処理を抜ける
+    }
+    loadQ();
+}
+loadQ();
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハル塾：土圧の基本と計画</title>
+    <style>
+        :root { --haru-red: #b71c1c; --bg-gray: #f4f6f8; }
+        body { font-family: sans-serif; background: var(--bg-gray); padding: 15px; margin: 0; color: #333; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .q-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--haru-red); margin-bottom: 15px; padding-bottom: 5px; }
+        .q-text { font-weight: bold; line-height: 1.6; margin-bottom: 20px; min-height: 3em; }
+        .btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 12px; text-align: left; background: white; font-size: 0.95em; cursor: pointer; transition: 0.2s; box-sizing: border-box; }
+        .btn:active { background: #f0f0f0; }
+        
+        .result-area { display: none; text-align: center; margin-top: 15px; }
+        .haru-img { width: 180px; height: 180px; object-fit: cover; border-radius: 15px; margin: 10px 0; border: 3px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .judge-msg { font-size: 1.2em; font-weight: bold; margin: 10px 0; }
+        .exp-text { text-align: left; font-size: 0.85em; color: #555; background: #f9f9f9; padding: 15px; border-radius: 10px; line-height: 1.5; white-space: pre-wrap; }
+        .next-btn { width: 100%; padding: 15px; background: #546e7a; color: white; border: none; border-radius: 12px; margin-top: 15px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="q-header">
+            <span style="color:var(--haru-red); font-weight:bold;">👠 土圧の基本・計画編</span>
+            <span id="progress">1 / 25</span>
+        </div>
+        
+        <div id="quiz-ui">
+            <div class="q-text" id="q-text">問題読み込み中...</div>
+            <div id="options"></div>
+        </div>
+
+        <div id="result-area" class="result-area">
+            <div id="judge-msg" class="judge-msg"></div>
+            <img id="haru-feedback" src="" class="haru-img">
+            <div class="exp-text" id="exp-text"></div>
+            <button class="next-btn" id="next-action-btn" onclick="nextQ()">次の問題へ進む</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "擁壁が背面土から離れる方向に移動したときに作用する土圧は？", a: ["静止土圧", "主働土圧", "受働土圧", "側圧"], c: 2, e: "壁が土から逃げるのが『主働』よ。逆に土を押しつぶすのが『受働』ね。" },
+    { q: "主働土圧係数(Ka)と受働土圧係数(Kp)の大小関係で正しいのは？", a: ["Ka > Kp", "Ka = Kp", "Ka < Kp", "土質による"], c: 3, e: "受働土圧は土の抵抗力だから、主働土圧よりずっと大きくなるわ。" },
+    { q: "壁面が全く移動しない状態（剛な構造物）で作用する土圧は？", a: ["主働土圧", "受働土圧", "静止土圧", "土石流圧力"], c: 3, e: "地下室の壁や剛なボックスカルバートでは、変位を許さない『静止土圧』で設計するのが基本よ。" },
+    { q: "ランキン土圧理論において、壁面と土の間の摩擦（壁面摩擦角）はどう扱われる？", a: ["摩擦はない(δ=0)と仮定する", "摩擦を考慮する", "土の内部摩擦角の半分とする", "N値から推定する"], c: 1, e: "ランキンは『滑らかな鉛直な壁』が前提。実務で摩擦を考えるときはクーロン土圧を使うわね。" },
+    { q: "クーロン土圧において、主働土圧が最大となる滑り面の形状は何と仮定されている？", a: ["円弧", "直線（平面）", "対数螺旋", "放物線"], c: 2, e: "クーロンは『土のくさび』が平面で滑り出すと考える理論よ。" },
+    { q: "粘性土において、地表面付近で土圧が負（引張力）になる現象を何と呼ぶ？", a: ["液状化", "引張ひび割れ（テンションクラック）", "ヒービング", "側方移動"], c: 2, e: "粘着力cの影響で計算上マイナスになるけど、実際は土が離れてひび割れるだけよ。設計では土圧ゼロとして扱うわ。" },
+    { q: "砂質土の内部摩擦角(φ)が大きくなると、主働土圧はどうなる？", a: ["大きくなる", "小さくなる", "変わらない", "ゼロになる"], c: 2, e: "φが大きい＝土の噛み合わせが強いから、壁を押す力（主働土圧）は小さくなるわ。" },
+    { q: "地震時の土圧を計算する際に、一般的に用いられる計算法は？", a: ["テルツァーギの式", "モノノベ・オカベの式", "フェレニウス法", "ビショップ法"], c: 2, e: "物部長穂と岡部三郎による世界的に有名な日本発の理論よ！誇らしいわね。" },
+    { q: "地震時土圧において、設計震度(kh)が大きくなると土圧の合力はどうなる？", a: ["増大する", "減少する", "変わらない", "上向きに作用する"], c: 1, e: "揺れが激しくなれば、壁を倒そうとする力は当然増えるわ。" },
+    { q: "擁壁の安定計算で、土圧の作用点（合力の位置）は一般的に壁下端からどこ？", a: ["H/2", "H/3", "H/4", "天端"], c: 2, e: "三角形分布なら底から1/3の位置ね。ただし地震時や上載荷重があるときは変わるから注意よ。" },
+    { q: "背面土が「飽和した粘性土」の場合、土圧計算で用いる単位体積重量は？", a: ["乾燥単位体積重量", "湿潤単位体積重量", "水中単位体積重量", "設計N値"], c: 2, e: "土そのものの重み（全応力）で考えるなら湿潤（飽和）重量を使うわ。浮力は別途考えるのよ。" },
+    { q: "土留め壁（矢板など）の計算で、掘削側の土が壁を支える力として期待する土圧は？", a: ["主働土圧", "受働土圧", "静止土圧", "残留水圧"], c: 2, e: "掘削側の土が壁を押し返してくれるから、受働土圧が抵抗として働くの。" },
+    { q: "背面が傾斜した擁壁（もたれ式擁壁など）において、土圧を鉛直壁に換算して計算する際に用いる仮想の面は？", a: ["滑り面", "仮想背面", "中立軸", "破壊線"], c: 2, e: "壁の踵（かかと）から鉛直に伸ばした『仮想背面』で考えるのが一般的ね。" },
+    { q: "静止土圧係数(K0)を砂質土で推定するジャッキー(Jaky)の式は？", a: ["K0 = 1 - sinφ", "K0 = tanφ", "K0 = 1 / Ka", "K0 = 0.5"], c: 1, e: "K0 = 1 - sinφ。これは実務でめちゃくちゃ使うから暗記必須よ、ユウキ！" },
+    { q: "クーロン土圧で、壁面摩擦角(δ)を考慮すると主働土圧の大きさはどうなる？", a: ["大きくなる", "小さくなる", "変わらない", "不安定になる"], c: 2, e: "摩擦が土を上に支えてくれる効果があるから、壁を押す力は少し小さくなるの。" },
+    { q: "地震時土圧における「合成震度（θ）」を求めるために必要なものは？", a: ["水平震度と鉛直震度", "N値と地下水位", "壁の厚み", "コンクリート強度"], c: 1, e: "θ = arctan(kh / (1 - kv))ね。重力と震度の合成ベクトルを考えるの。" },
+    { q: "重力式擁壁の設計において、転倒・滑動に次いで検討すべき安定項目は？", a: ["部材の曲げ破壊", "基礎地盤の支持力", "ひび割れ幅", "鉄筋の腐食"], c: 2, e: "擁壁が倒れなくても、地面が沈んだり壊れたりしたらアウト。支持力の検討はセットよ。" },
+    { q: "土留め工の設計で、ヒービングを防止するために確認すべき点は？", a: ["壁体の剛性", "根入れ深さの不足（掘削底面の安定）", "ボルトの締め付け", "背面の騒音"], c: 2, e: "粘性土で根入れが足りないと、裏の土が底からムニュッと盛り上がってくるわ。" },
+    { q: "擁壁背面の排水処理が不十分な場合、土圧に加えて考慮しなければならない力は？", a: ["揚圧力", "静水圧（水圧）", "浸透圧", "衝突圧"], c: 2, e: "水は重いわ。水圧を無視すると擁壁は簡単にひっくり返っちゃう。排水は設計の肝よ。" },
+    { q: "アプローチスラブの下などに空洞ができた場合、土圧はどう変化すると考えるべき？", a: ["土圧がなくなる", "土圧が局所的に増大する（アーチ作用の消失）", "一定のまま", "負圧になる"], c: 2, e: "空洞ができると土の支え合い（アーチ作用）が崩れて、構造物に直接大きな荷重がかかるリスクがあるわ。" },
+    { q: "「試行くさび法」という土圧計算の手法は、どんなときに便利？", a: ["地表面が複雑な形状のとき", "砂質土だけのとき", "計算機がないとき", "地震がないとき"], c: 1, e: "地表面が段々になっていたり、建物があったりする場合、図解的に最大土圧を探せるこの手法が最強よ。" },
+    { q: "片持梁式擁壁（L型・T型）の設計で、竪壁（たてかべ）の付け根にかかるモーメントの計算に使う土圧は？", a: ["仮想背面の土圧", "竪壁背面に直接作用する土圧", "受働土圧", "全土圧の半分"], c: 2, e: "竪壁自体の設計（鉄筋量決定）には、その壁に直接かかる土圧を使うわ。全体の安定計算とは別よ。" },
+    { q: "地下水位が高い砂質土地盤で、掘削時に底面から水が噴き出す現象は？", a: ["ヒービング", "ボイリング", "パイピング", "液状化"], c: 2, e: "ボイリングよ。動水勾配が限界を超えると砂が踊りだすの。土圧バランスも崩れるわ。" },
+    { q: "土圧計算における「上載荷重(q)」の影響は、土圧分布にどう反映される？", a: ["三角形分布の底辺が増える", "全深さにわたって一定の等分布（矩形）が加わる", "変化しない", "放物線になる"], c: 2, e: "荷重qに土圧係数Kを掛けた分が、深さに関係なく一定に加算されるわね。" },
+    { q: "技術士として、設計で用いる土圧定数（φやc）を決定する際に最も重視すべきは？", a: ["教科書の標準値", "過年度の類似図面", "当該現場の土質試験結果と地盤の不確実性の考慮", "上司の勘"], c: 3, e: "試験値は大事だけど、サンプリングの乱れやバラツキがある。それをどう工学的に判断するかがユウキの腕の見せ所よ。"],
+];
+
+let cur = 0;
+
+function loadQ() {
+    const data = quizData[cur];
+    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
+    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const opts = document.getElementById('options');
+    opts.innerHTML = '';
+    data.a.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.innerText = (i+1) + ". " + t;
+        b.onclick = () => check(i+1);
+        opts.appendChild(b);
+    });
+    document.getElementById('quiz-ui').style.display = 'block';
+    document.getElementById('result-area').style.display = 'none';
+}
+
+function check(ans) {
+    const data = quizData[cur];
+    const res = document.getElementById('result-area');
+    const msg = document.getElementById('judge-msg');
+    const img = document.getElementById('haru-feedback');
+    const exp = document.getElementById('exp-text');
+    
+    document.getElementById('quiz-ui').style.display = 'none';
+    res.style.display = 'block';
+    
+    if(ans === data.c) {
+        msg.innerText = "❤️ 正解よ、ユウキ！";
+        msg.style.color = "#2e7d32";
+        img.src = "002.jpeg";
+        exp.innerText = data.e;
+    } else {
+        msg.innerText = "👠 あら、うっかりかしら？";
+        msg.style.color = "#c62828";
+        img.src = "003.jpeg";
+        exp.innerText = "答えは「" + data.a[data.c-1] + "」よ。\n" + data.e;
+    }
+}
+
+function nextQ() {
+    cur++;
+    if(cur >= quizData.length) {
+        const opts = document.getElementById('options');
+        const qText = document.getElementById('q-text');
+        qText.innerText = "🎉 土圧マスターへの道、一歩前進！";
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        document.getElementById('progress').innerText = "Complete!";
+        
+        opts.innerHTML = `
+            <div style="text-align:center; padding:20px; background:#fff3e0; border-radius:15px; margin-bottom:15px;">
+                <p style="font-weight:bold; color:#e65100;">土圧の基本、しっかり身についているわね。<br>数式の意味をイメージできるのがユウキの強みよ！</p>
+            </div>
+            <button class="next-btn" style="background:#2e7d32;" onclick="location.reload()">🔄 もう一度解く</button>
+            <button class="next-btn" style="background:#b71c1c;" onclick="location.href='index.html'">🏠 ポータルへ戻る</button>
+        `;
+        return;
+    }
+    loadQ();
+}
+
+loadQ();
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハル塾：斜面崩壊メカニズム</title>
+    <style>
+        :root { --haru-red: #b71c1c; --bg-gray: #f4f6f8; }
+        body { font-family: sans-serif; background: var(--bg-gray); padding: 15px; margin: 0; color: #333; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .q-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--haru-red); margin-bottom: 15px; padding-bottom: 5px; }
+        .q-text { font-weight: bold; line-height: 1.6; margin-bottom: 20px; min-height: 3em; }
+        .btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 12px; text-align: left; background: white; font-size: 0.95em; cursor: pointer; transition: 0.2s; box-sizing: border-box; }
+        .btn:active { background: #f0f0f0; }
+        
+        .result-area { display: none; text-align: center; margin-top: 15px; }
+        .haru-img { width: 180px; height: 180px; object-fit: cover; border-radius: 15px; margin: 10px 0; border: 3px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .judge-msg { font-size: 1.2em; font-weight: bold; margin: 10px 0; }
+        .exp-text { text-align: left; font-size: 0.85em; color: #555; background: #f9f9f9; padding: 15px; border-radius: 10px; line-height: 1.5; white-space: pre-wrap; }
+        .next-btn { width: 100%; padding: 15px; background: #546e7a; color: white; border: none; border-radius: 12px; margin-top: 15px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="q-header">
+            <span style="color:var(--haru-red); font-weight:bold;">👠 崩壊メカニズム</span>
+            <span id="progress">1 / 25</span>
+        </div>
+        
+        <div id="quiz-ui">
+            <div class="q-text" id="q-text">問題読み込み中...</div>
+            <div id="options"></div>
+        </div>
+
+        <div id="result-area" class="result-area">
+            <div id="judge-msg" class="judge-msg"></div>
+            <img id="haru-feedback" src="" class="haru-img">
+            <div class="exp-text" id="exp-text"></div>
+            <button class="next-btn" id="next-action-btn" onclick="nextQ()">次の問題へ進む</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "「表層崩壊」の一般的な滑り面の深さはどのくらい？", a: ["0.5～3m程度", "10～20m程度", "50m以上", "深さは関係ない"], c: 1, e: "風化土層や落葉層など、地表面のごく浅い部分が崩れるのが表層崩壊よ。" },
+    { q: "「深層崩壊」と表層崩壊の決定的な違いは何？", a: ["崩壊のスピード", "崩壊が表土にとどまらず、基盤岩層まで及ぶこと", "雨で起きるかどうか", "土の色"], c: 2, e: "山そのものが大きく崩れるのが深層崩壊。崩壊規模が桁違いよ。" },
+    { q: "「地すべり」の動き方の特徴として正しいものは？", a: ["突発的に一気に崩落する", "特定の滑り面に沿って、ゆっくりと継続的に動く", "土石流となって流れる", "爆発的に動く"], c: 2, e: "地すべりは「粘り強い」というか、じわじわ動くのが特徴。でも油断は禁物よ。" },
+    { q: "表層崩壊の主な原因となる気象条件は？", a: ["長期間のしとしと雨", "短時間の記録的な集中豪雨", "強風", "極端な乾燥"], c: 2, e: "表土が飽和して、一気に踏ん張りが効かなくなる（せん断強度が下がる）のが原因ね。" },
+    { q: "地すべりの「滑り面」によく見られる、粘土状の非常に軟らかい層を何と呼ぶ？", a: ["すべり粘土", "腐植土", "支持層", "基盤岩"], c: 1, e: "過去の活動で揉み潰された粘土が、潤滑油のように滑りを助長してしまうの。" },
+    { q: "深層崩壊が発生しやすい地形的特徴として知られるのは？", a: ["平坦な台地", "山頂部の平坦面や、崩壊壁（線状凹地）がある場所", "海岸沿いの砂浜", "盆地の中央"], c: 2, e: "「山が割れている」ような兆候がある場所は、深層崩壊の予備軍ね。" },
+    { q: "「地すべり」と「崩壊（がけ崩れ）」の移動速度の比較で正しいのは？", a: ["地すべりの方が圧倒的に速い", "がけ崩れの方が圧倒的に速い", "どちらも同じ", "日による"], c: 2, e: "がけ崩れ（表層崩壊）は秒速数メートル。逃げる暇もない恐怖の現象よ。" },
+    { q: "雨水が斜面に浸透し、土粒子間の「間隙水圧」が上昇すると、斜面の安定性はどうなる？", a: ["高くなる", "低くなる（不安定になる）", "変わらない", "水圧は関係ない"], c: 2, e: "水圧が土を押し広げようとして、摩擦（有効応力）を減らしてしまうの。これが崩壊の基本原理よ。" },
+    { q: "地すべり地形を判読する際、空中写真で「馬蹄形（ばていけい）」に見える部分は？", a: ["滑り出しの頭部（滑落崖）", "地すべりの末端（押し出し部）", "横の境界", "水抜き穴"], c: 1, e: "山がえぐれた跡が馬の蹄のように見えるの。判読の基本ね。" },
+    { q: "「クリープ現象」とは、斜面においてどのような状態を指す？", a: ["一気に崩れること", "土塊が自重でゆっくりと塑性変形し、移動すること", "土が乾燥してひび割れること", "植物が枯れること"], c: 2, e: "崩壊の前兆として、木が曲がったり（曲がり木）、道路に亀裂が入ったりするわ。" },
+    { q: "表層崩壊対策として、最も一般的に用いられる工法は？", a: ["巨大なダム", "法枠工や植生工、鉄筋挿入工", "地下トンネル", "地盤凍結"], c: 2, e: "薄い表土を「ピン留め（鉄筋挿入）」したり、枠で押さえたりするのが有効よ。" },
+    { q: "地すべりの活動を誘発する最大の要因は？", a: ["日照時間", "地下水位の上昇", "積雪量そのもの", "鳥の鳴き声"], c: 2, e: "地下水が上がると、滑り面に水圧がかかって「浮力」のように働いてしまうの。" },
+    { q: "大規模な深層崩壊が河道を閉塞し、天然のダムを作る現象を何と呼ぶ？", a: ["土砂崩れ", "河道閉塞（天然ダム）", "地すべりダム", "BとCの両方"], c: 4, e: "これが決壊すると、下流に甚大な土砂災害（決壊型土石流）をもたらすわ。" },
+    { q: "粘土層が卓越する地盤で、斜面を切り土した直後に発生しやすい崩壊は？", a: ["表層崩壊", "即時的な地すべり（切土による応力開放）", "落石", "深層崩壊"], c: 2, e: "裾野を切り取って「支え」を無くすことで、バランスが崩れて滑り出すの。" },
+    { q: "樹木の根が斜面の安定に寄与する効果を何と呼ぶ？", a: ["パイル効果（根系による補強）", "光合成効果", "蒸散効果", "遮断効果"], c: 1, e: "根が杭（パイル）のように表土と不動地盤を繋ぎ止めてくれるの。森林の多目的機能ね。" },
+    { q: "崩壊土砂が水と混ざり、急勾配の渓流を高速で流下する現象は？", a: ["地すべり", "土石流", "深層崩壊", "クリープ"], c: 2, e: "崩壊がきっかけで土石流に発展するケースは非常に多いわ。" },
+    { q: "「地すべり粘土」の残留強度が小さい場合、一度動き出した地すべりはどうなりやすい？", a: ["すぐに止まる", "わずかな水位上昇でも再活動しやすい", "二度と動かない", "岩盤に変わる"], c: 2, e: "一度滑ると強度がガタ落ち（残留強度）するから、繰り返しやすいのが地すべりの怖さよ。" },
+    { q: "深層崩壊の予測において、地質的に発生リスクが高いとされるのは？", a: ["平野の沖積層", "付加体（堆積岩）や変成岩、風化の進んだ花崗岩などの山地", "サンゴ礁", "埋立地"], c: 2, e: "日本列島の複雑な地質構造が、巨大な崩壊の温床になっているの。" },
+    { q: "斜面の安定計算で、抵抗モーメントと滑動モーメントが等しい（安全率 Fs=1.0）状態は？", a: ["非常に安全", "崩壊の限界状態（臨界状態）", "計算不能", "設計完了"], c: 2, e: "Fs=1.0は、いつ崩れてもおかしくないギリギリの状態。設計ではこれに割増しが必要ね。" },
+    { q: "表層崩壊の発生場所を予測するのに、近年活用されているデジタルデータは？", a: ["天気予報", "高精度な航空レーザー測量データ（LPデータ）", "SNSの投稿数", "地価公示価格"], c: 2, e: "微細な地形の凹凸から、崩壊しそうな場所をデジタルで見抜く時代よ。" },
+    { q: "「トップリング」と呼ばれる崩壊形態は、どのような動き？", a: ["円弧状に滑る", "岩盤が前方に倒れ込むように崩れる", "土が液体のように流れる", "垂直に沈む"], c: 2, e: "柱状の岩が「パタン」と倒れるような崩壊。急峻な岩壁で起きやすいわ。" },
+    { q: "地すべり対策の「水抜き」で、集水井からさらに横に伸ばすボーリングを何と呼ぶ？", a: ["垂直ボーリング", "集水ボーリング", "排水ボーリング", "確認ボーリング"], c: 2, e: "井戸から横に手を伸ばして、効率よく水を集めるイメージよ。" },
+    { q: "表層崩壊と深層崩壊を「崩壊厚さ」で区別する場合、深層崩壊は何m以上とされることが多い？（目安）", a: ["5m以上", "10m以上（または基盤岩を含む）", "50m以上", "100m以上"], c: 2, e: "明確な定義はないけれど、一般的には10mを超えるような大規模なものを指すわ。" },
+    { q: "地すべり地の土塊に見られる、段差状の地形を何と呼ぶ？", a: ["段丘", "亀裂", "横隆起（段差）", "全て正解"], c: 4, e: "地ですべりが起きると、階段状の地形（滑落崖や末端隆起）が形成されるの。" },
+    { q: "技術士として崩壊現場を調査する際、最も重視すべき「証拠」は？", a: ["前日の雨量", "滑り面の状況と地下水の出口（湧水点）", "土砂の量", "周辺の景色"], c: 2, e: "「どこが滑り、どこから水が出たか」。これが対策工を決める最大のヒントよ！"],
+];
+
+let cur = 0;
+
+function loadQ() {
+    const data = quizData[cur];
+    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
+    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const opts = document.getElementById('options');
+    opts.innerHTML = '';
+    data.a.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.innerText = (i+1) + ". " + t;
+        b.onclick = () => check(i+1);
+        opts.appendChild(b);
+    });
+    document.getElementById('quiz-ui').style.display = 'block';
+    document.getElementById('result-area').style.display = 'none';
+}
+
+function check(ans) {
+    const data = quizData[cur];
+    const res = document.getElementById('result-area');
+    const msg = document.getElementById('judge-msg');
+    const img = document.getElementById('haru-feedback');
+    const exp = document.getElementById('exp-text');
+    
+    document.getElementById('quiz-ui').style.display = 'none';
+    res.style.display = 'block';
+    
+    if(ans === data.c) {
+        msg.innerText = "❤️ 正解！メカニズムを理解してるわね。";
+        msg.style.color = "#2e7d32";
+        img.src = "002.jpeg";
+        exp.innerText = data.e;
+    } else {
+        msg.innerText = "👠 おっと、冷静に考えてみて？";
+        msg.style.color = "#c62828";
+        img.src = "003.jpeg";
+        exp.innerText = "正解は「" + data.a[data.c-1] + "」よ。\n" + data.e;
+    }
+}
+
+function nextQ() {
+    cur++;
+    if(cur >= quizData.length) {
+        const opts = document.getElementById('options');
+        const qText = document.getElementById('q-text');
+        qText.innerText = "🏆 斜面災害の予言者、誕生ね！";
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        document.getElementById('progress').innerText = "Complete!";
+        
+        opts.innerHTML = `
+            <div style="text-align:center; padding:20px; background:#fff3e0; border-radius:15px; margin-bottom:15px;">
+                <p style="font-weight:bold; color:#e65100;">現象の名前を覚えるだけじゃなく、<br>「なぜ、どう動くのか」という背景を<br>ユウキの言葉で語れるようになれば完璧よ！</p>
+            </div>
+            <button class="next-btn" style="background:#2e7d32;" onclick="location.reload()">🔄 もう一度チャレンジ</button>
+            <button class="next-btn" style="background:#b71c1c;" onclick="location.href='index.html'">🏠 ポータルへ戻る</button>
+        `;
+        return;
+    }
+    loadQ();
+}
+
+loadQ();
+</script>
+</body>
+</html>

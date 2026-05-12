@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハル塾：地すべり専門編</title>
+    <style>
+        :root { --haru-blue: #0277bd; --bg-gray: #f4f6f8; }
+        body { font-family: sans-serif; background: var(--bg-gray); padding: 15px; margin: 0; color: #333; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .q-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--haru-blue); margin-bottom: 15px; padding-bottom: 5px; }
+        .q-text { font-weight: bold; line-height: 1.6; margin-bottom: 20px; min-height: 3em; }
+        .btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 12px; text-align: left; background: white; font-size: 0.95em; cursor: pointer; transition: 0.2s; box-sizing: border-box; }
+        .btn:active { background: #f0f0f0; }
+        
+        .result-area { display: none; text-align: center; margin-top: 15px; }
+        .haru-img { width: 180px; height: 180px; object-fit: cover; border-radius: 15px; margin: 10px 0; border: 3px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .judge-msg { font-size: 1.2em; font-weight: bold; margin: 10px 0; }
+        .exp-text { text-align: left; font-size: 0.85em; color: #555; background: #f9f9f9; padding: 15px; border-radius: 10px; line-height: 1.5; white-space: pre-wrap; }
+        .next-btn { width: 100%; padding: 15px; background: #546e7a; color: white; border: none; border-radius: 12px; margin-top: 15px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="q-header">
+            <span style="color:var(--haru-blue); font-weight:bold;">👠 地すべりマスター</span>
+            <span id="progress">1 / 25</span>
+        </div>
+        
+        <div id="quiz-ui">
+            <div class="q-text" id="q-text">問題読み込み中...</div>
+            <div id="options"></div>
+        </div>
+
+        <div id="result-area" class="result-area">
+            <div id="judge-msg" class="judge-msg"></div>
+            <img id="haru-feedback" src="" class="haru-img">
+            <div class="exp-text" id="exp-text"></div>
+            <button class="next-btn" id="next-action-btn" onclick="nextQ()">次の問題へ進む</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "地すべり対策の基本分類として、自然条件を変えて安定を図るものを何と呼ぶ？", a: ["抑止工", "抑制工", "回避工", "観測工"], c: 2, e: "地下水排除や排土など、地すべりの「やる気（滑動力）」を削ぐのが抑制工よ。" },
+    { q: "構造物の抵抗力によって地すべりを止める「抑止工」の代表例は？", a: ["横ボーリング工", "排土工", "杭工（鋼管杭など）", "水路工"], c: 3, e: "物理的に「串刺し」にして止めるイメージね。" },
+    { q: "地すべり粘土が持つ、一度滑った後に低下した強度のことを何と呼ぶ？", a: ["ピーク強度", "初期強度", "残留強度", "引張強度"], c: 3, e: "残留強度が極端に低いと、少しの雨でも再活動しやすくなるわ。技術士試験の頻出ワードよ。" },
+    { q: "「抑制工」の中で、最も費用対効果が高く、優先されるべきとされるのは？", a: ["押え盛土工", "地表水排除工", "地下水排除工", "法枠工"], c: 3, e: "水は地すべりの最大の敵。まずは地下水を抜くのが鉄則よ。" },
+    { q: "地すべりの頭部（上部）で行うと、安定性を高める効果がある対策は？", a: ["押え盛土工", "排土工（頭部排土）", "集水井工", "アンカー工"], c: 2, e: "上部の重み（滑動力）を取り除くことで、バランスを改善するの。" },
+    { q: "地すべりの末端部（下部）で行うと、逆効果（不安定）になる可能性があるのは？", a: ["押え盛土工", "杭工", "切り土（排土）", "排水トンネル"], c: 3, e: "末端は地すべりを支えている部分。そこを削るのは自殺行為よ。" },
+    { q: "アンカー工を施工する際、最も重要な「定着部」はどこに配置すべき？", a: ["地すべり土塊の中", "滑り面より下の、不動地盤（基盤岩）の中", "地表付近", "どこでも良い"], c: 2, e: "滑らないしっかりした岩盤に根を張らせないと、アンカーの意味がないわ。" },
+    { q: "地下水排除工のうち、広範囲の地下水を効率的に集めるために掘られる大きな縦穴は？", a: ["ボーリング孔", "集水井（しゅうすいせい）", "水抜きトンネル", "暗渠"], c: 2, e: "直径3.5m〜4mくらいの巨大な井戸。そこから放射状に横ボーリングを打つの。" },
+    { q: "地すべり地形において、水が溜まりやすく湿地になりやすい平坦な場所を何と呼ぶ？", a: ["滑落崖", "地すべり段丘（地すべり平坦面）", "末端隆起", "亀裂部"], c: 2, e: "ここが次の滑りの原因（水供給源）になることが多いから、要注意よ。" },
+    { q: "「抑止工」である杭工において、一般的に用いられる材料は？", a: ["木杭", "コンクリート杭", "鋼管杭（またはH鋼）", "プラスチック杭"], c: 3, e: "大きなせん断力に耐えるため、肉厚の鋼管がよく使われるわ。" },
+    { q: "地すべりの移動量を測定するために、地表面に設置する代表的な機器は？", a: ["傾斜計", "伸縮計（エクステンソメータ）", "孔内水位計", "歪ゲージ"], c: 2, e: "2点間の距離の変化をミリ単位で測る、地すべり観測の主役ね。" },
+    { q: "地中深くの「滑り面」がどこにあるかを特定するために使われる観測機器は？", a: ["地表面伸縮計", "挿入式孔内傾斜計", "雨量計", "GPS"], c: 2, e: "ボーリング孔の中にガイド管を入れて、どこで曲がっているかを調べるの。" },
+    { q: "「三次変位（加速変位）」とは、どのような状態を指す？", a: ["動きが止まった状態", "一定速度で動いている状態", "破滅的な崩壊に向かって加速している状態", "逆方向に動くこと"], c: 3, e: "これが出たら「即避難」のサイン。時間予測（斎藤式など）が使われるわ。" },
+    { q: "地すべり防止法において、地すべり区域の周辺で活動を誘発する恐れがある区域を何と呼ぶ？", a: ["特別警戒区域", "地すべり防止区域", "隣接区域", "指定区域外"], c: 3, e: "本体だけでなく、その周辺の行為制限も重要なの。" },
+    { q: "「地すべり粘土」の主成分として知られる、膨潤性の高い鉱物は？", a: ["石英", "長石", "モンモリロナイト（スメクタイト）", "雲母"], c: 3, e: "水を吸うとベトベトになり、強度が著しく低下する厄介者よ。" },
+    { q: "地すべり対策として「植生工」のみで大規模な地すべりを止めることは可能？", a: ["可能である", "補助的な効果はあるが、単独で止めるのは困難", "全く無意味", "雨を防ぐから完璧"], c: 2, e: "表層崩壊には効くけれど、深い滑り面を持つ地すべりにはパワー不足ね。" },
+    { q: "「排水トンネル工」が採用されるのは、どのような場合？", a: ["小規模な地すべり", "地表からでは届かない深い地下水を抜く必要がある大規模地すべり", "予算が余っている時", "道路を作るついで"], c: 2, e: "非常にコストがかかるけれど、大規模地すべりには劇的な効果があるわ。" },
+    { q: "アンカー工の「受圧板」として、景観や施工性を考慮して使われる格子状の枠は？", a: ["鋼製枠", "法枠（吹付法枠など）", "コンクリート板", "土嚢"], c: 2, e: "アンカーの力を斜面に伝えるとともに、斜面保護も兼ねるの。" },
+    { q: "「初生（しょせい）地すべり」とはどのような地すべり？", a: ["何度も繰り返している地すべり", "過去に活動歴がなく、初めて発生する地すべり", "小さな地すべり", "子供が起こす地すべり"], c: 2, e: "滑り面がまだ形成されていないから、ピーク強度で計算する必要があるわ。" },
+    { q: "地すべり地で「木が曲がって成長している（曲がり木）」のはなぜ？", a: ["日当たりが悪いから", "風が強いから", "土塊がゆっくり移動し、木が傾くのを修正しようとするから", "そういう種類だから"], c: 3, e: "クリープ現象の動かぬ証拠。山の声を聴くヒントになるわ。" },
+    { q: "地すべり対策の設計において、目標とする「計画安全率（Fs）」の標準的な値は？", a: ["1.0", "1.1～1.2程度", "2.0以上", "5.0"], c: 2, e: "現状（Fs=1.00程度）に対し、5〜20%の安全性を上乗せするのが一般的よ。" },
+    { q: "「地すべり防止杭」を設置する場合、杭の先端はどこまで入れる必要がある？", a: ["滑り面の直上", "滑り面を貫通し、不動地盤に十分な根入れを確保する", "どこでもよい", "地表から1m"], c: 2, e: "滑り面で切れないよう、不動地盤にしっかり固定（受働抵抗を期待）するの。" },
+    { q: "「横ボーリング工」の主な目的は？", a: ["地質の調査", "滑り面の地下水を重力で外に排出する", "杭を打つための下穴", "アンカーを差し込む"], c: 2, e: "集水井や水路に向かって、斜めに穴を開けて水を抜く、抑制工の基本よ。" },
+    { q: "「押え盛土工」を施工する際の注意点は？", a: ["なるべく重い材料を使う", "盛土自体が滑り出さないよう、基礎処理や排水処理を確実に行う", "上部に設置する", "土を盛るだけで良い"], c: 2, e: "良かれと思って盛った土が、新たな地すべりを誘発したら目も当てられないわ。" },
+    { q: "技術士の口頭試験でも聞かれる、「抑制工」と「抑止工」の併用において留意すべき点は？", a: ["どちらか一方で良い", "まず抑制工で安定度を高め、不足分を抑止工で補うのが合理的", "抑止工を先にやる", "適当に組み合わせる"], c: 2, e: "経済性と確実性のバランス。まずは「水を抜く（抑制）」のが技術者の王道よ！"],
+];
+
+let cur = 0;
+
+function loadQ() {
+    const data = quizData[cur];
+    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
+    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const opts = document.getElementById('options');
+    opts.innerHTML = '';
+    data.a.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.innerText = (i+1) + ". " + t;
+        b.onclick = () => check(i+1);
+        opts.appendChild(b);
+    });
+    document.getElementById('quiz-ui').style.display = 'block';
+    document.getElementById('result-area').style.display = 'none';
+}
+
+function check(ans) {
+    const data = quizData[cur];
+    const res = document.getElementById('result-area');
+    const msg = document.getElementById('judge-msg');
+    const img = document.getElementById('haru-feedback');
+    const exp = document.getElementById('exp-text');
+    
+    document.getElementById('quiz-ui').style.display = 'none';
+    res.style.display = 'block';
+    
+    if(ans === data.c) {
+        msg.innerText = "❤️ 素晴らしい！地すべり対策のプロね。";
+        msg.style.color = "#1b5e20";
+        img.src = "002.jpeg";
+        exp.innerText = data.e;
+    } else {
+        msg.innerText = "👠 惜しい！ここは復習のチャンスよ。";
+        msg.style.color = "#b71c1c";
+        img.src = "003.jpeg";
+        exp.innerText = "正解は「" + data.a[data.c-1] + "」よ。\n" + data.e;
+    }
+}
+
+function nextQ() {
+    cur++;
+    if(cur >= quizData.length) {
+        const opts = document.getElementById('options');
+        const qText = document.getElementById('q-text');
+        qText.innerText = "🏆 地すべりマスター認定！";
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        document.getElementById('progress').innerText = "Complete!";
+        
+        opts.innerHTML = `
+            <div style="text-align:center; padding:20px; background:#e1f5fe; border-radius:15px; margin-bottom:15px;">
+                <p style="font-weight:bold; color:#01579b;">地すべりとの戦いは「水」との戦い。<br>そして、大地の微かな動きを読み取る「観察力」ね。<br>ユウキなら、きっと現場の守護神になれるわ。</p>
+            </div>
+            <button class="next-btn" style="background:#0288d1;" onclick="location.reload()">🔄 もう一度チャレンジ</button>
+            <button class="next-btn" style="background:#b71c1c;" onclick="location.href='index.html'">🏠 ポータルへ戻る</button>
+        `;
+        return;
+    }
+    loadQ();
+}
+
+loadQ();
+</script>
+</body>
+</html>

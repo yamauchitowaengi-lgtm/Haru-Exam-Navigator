@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハル塾：土質分類とN値</title>
+    <style>
+        :root { --haru-red: #b71c1c; --bg-gray: #f4f6f8; }
+        body { font-family: sans-serif; background: var(--bg-gray); padding: 15px; margin: 0; color: #333; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .q-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--haru-red); margin-bottom: 15px; padding-bottom: 5px; }
+        .q-text { font-weight: bold; line-height: 1.6; margin-bottom: 20px; min-height: 3em; }
+        .btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 12px; text-align: left; background: white; font-size: 0.95em; cursor: pointer; transition: 0.2s; box-sizing: border-box; }
+        .btn:active { background: #f0f0f0; }
+        
+        .result-area { display: none; text-align: center; margin-top: 15px; }
+        .haru-img { width: 180px; height: 180px; object-fit: cover; border-radius: 15px; margin: 10px 0; border: 3px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .judge-msg { font-size: 1.2em; font-weight: bold; margin: 10px 0; }
+        .exp-text { text-align: left; font-size: 0.85em; color: #555; background: #f9f9f9; padding: 15px; border-radius: 10px; line-height: 1.5; white-space: pre-wrap; }
+        .next-btn { width: 100%; padding: 15px; background: #546e7a; color: white; border: none; border-radius: 12px; margin-top: 15px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="q-header">
+            <span style="color:var(--haru-red); font-weight:bold;">👠 土質分類 & N値</span>
+            <span id="progress">1 / 25</span>
+        </div>
+        
+        <div id="quiz-ui">
+            <div class="q-text" id="q-text">問題読み込み中...</div>
+            <div id="options"></div>
+        </div>
+
+        <div id="result-area" class="result-area">
+            <div id="judge-msg" class="judge-msg"></div>
+            <img id="haru-feedback" src="" class="haru-img">
+            <div class="exp-text" id="exp-text"></div>
+            <button class="next-btn" id="next-action-btn" onclick="nextQ()">次の問題へ進む</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "「N値」を求めるための試験の正式名称は？", a: ["標準貫入試験", "ポータブルコーン貫入試験", "平板載荷試験", "現場密度試験"], c: 1, e: "63.5kgのハンマーを76cm自由落下させる、地盤調査の基本中の基本ね。" },
+    { q: "N値の測定において、サンプラーを何cm貫入させた時の打撃回数をカウントする？", a: ["10cm", "30cm", "50cm", "100cm"], c: 2, e: "最初の15cmは予備打ち、その後の『30cm』本打ちの回数がN値よ。" },
+    { q: "砂質土において、N値が「0〜4」程度の場合の相対密度は？", a: ["非常にゆるい", "中程度", "密実", "非常に密実"], c: 1, e: "N値4以下はスカスカ。液状化のリスクも高いから注意が必要ね。" },
+    { q: "粘性土において、N値が「20以上」の場合のコンシステンシーは？", a: ["非常に軟らかい", "軟らかい", "硬い", "非常に硬い"], c: 4, e: "粘土でN値20超えはかなりの強敵。支持層としても期待できるわ。" },
+    { q: "土粒子の粒径による分類で、「砂」の範囲（mm）はどれ？", a: ["0.005未満", "0.005〜0.075", "0.075〜2.0", "2.0〜75"], c: 3, e: "0.075mm（ふるい200番）より大きいのが砂。それ以下は細粒土よ。" },
+    { q: "粒径が0.005mm未満の非常に細かい土粒子を何と呼ぶ？", a: ["礫", "砂", "シルト", "粘土"], c: 4, e: "粘土は電子顕微鏡レベルの世界。電気的な性質を持っていて、付着力が強いのが特徴よ。" },
+    { q: "砂質土地盤でN値から推定できる、土の強度を示す指標は？", a: ["粘着力 c", "内部摩擦角 φ", "一軸圧縮強度 qu", "含水比 w"], c: 2, e: "砂は粒子同士の摩擦で支えるから、φ（ファイ）が重要。テルツァギや道路橋示方の式が有名ね。" },
+    { q: "粘性土地盤でN値から推定できる、土の強度を示す指標は？", a: ["内部摩擦角 φ", "一軸圧縮強度 qu", "粒径比", "透水係数"], c: 2, e: "qu ≒ 1/8 × N (kN/m2) という簡易的な換算式があるわね（粘性土の場合）。" },
+    { q: "土の分類で、細粒土（シルト・粘土）の含有率が何％を超えると「細粒分混じり」ではなく「細粒土」扱いになる？", a: ["15%", "35%", "50%", "75%"], c: 3, e: "50%が境界線。半分以上が細かい粒なら、それはもう細粒土の振る舞いをするわ。" },
+    { q: "塑性図（Aライン）を用いて分類するのは何の指標？", a: ["粒径分布", "液性限界と塑性指数", "N値と深度", "含水比と密度"], c: 2, e: "アッターベルグ限界を使って、その粘土がどんな性格（無機質か有機質か等）かを見極めるの。" },
+    { q: "「液状化」が発生しやすい地盤条件として正しいものは？", a: ["硬い粘性土", "地下水で飽和した、粒径の揃ったゆるい砂地盤", "密実な礫質土", "過圧密粘土"], c: 2, e: "『ゆるい』『砂』『地下水』。この3点セットが揃うと、地震で水になっちゃうのよ。" },
+    { q: "原位置試験で、住宅などの小規模建築の地盤調査によく使われる簡便な試験は？", a: ["スウェーデン式サウンディング試験（SWS）", "大口径ボーリング", "三軸圧縮試験", "圧密試験"], c: 1, e: "おもりを載せて回転させて貫入させる試験ね。最近はスクリューウエイト貫入試験とも呼ぶわ。" },
+    { q: "N値が50を超え、累計貫入量が30cmに達しない状態を何と呼ぶ？", a: ["自沈", "拒否（打止まり）", "ヒービング", "ボイリング"], c: 2, e: "これ以上打つとロッドが痛むわ。支持層に到達した合図ね。" },
+    { q: "粘性土の「鋭敏比」が高いとは、どういう意味？", a: ["練り返すと強度が著しく低下する", "水に濡れると固くなる", "乾燥すると膨らむ", "N値が非常に高い"], c: 1, e: "構造が壊れるとドロドロになるタイプ。施工中の乱れに細心の注意が必要よ。" },
+    { q: "地下水位以下の砂地盤で標準貫入試験を行う際、ボアホール内の水位が低いと発生する現象は？", a: ["ボイリング（湧き上がり）", "圧密", "地盤の硬化", "真空状態"], c: 1, e: "外からの水圧で孔底の砂が浮き上がっちゃう。N値が実際より小さく出る原因になるわ。" },
+    { q: "「コーン指数（qc）」を求めるための試験は？", a: ["標準貫入試験", "ポータブルコーン貫入試験", "平板載荷試験", "ベーン試験"], c: 2, e: "トラフィカビリティ（建設機械の走りやすさ）を判断するのに使うわね。" },
+    { q: "非常に軟らかい粘土のせん断強度を、十字型の翼を回転させて測る試験は？", a: ["ベーン試験", "検層", "プレッシャーメーター試験", "CBR試験"], c: 1, e: "サンプリングが難しいくらい軟らかい土に有効よ。" },
+    { q: "道路の路床や路盤の支持力を評価するための指標は？", a: ["N値", "CBR", "qu", "e"], c: 2, e: "設計CBRによって舗装の厚さが決まる、道路設計の要ね。" },
+    { q: "「過圧密粘土」とはどのような状態の土？", a: ["現在受けている荷重が、過去最大の荷重より大きい", "現在受けている荷重が、過去最大の荷重より小さい", "常に一定の荷重を受けている", "荷重を受けていない"], c: 2, e: "昔もっと重いものが載っていた土。今の荷重くらいじゃびくともしない、優秀な粘土よ。" },
+    { q: "「統一分類法」で『CH』と表記される土質は？", a: ["低塑性のシルト", "高塑性の粘土", "粒径の揃った砂", "有機質土"], c: 2, e: "CはClay、HはHigh plasticity。伸び縮みが激しい厄介な粘土ね。" },
+    { q: "N値の補正において、深さが非常に深い場合に検討すべきことは？", a: ["上載圧による補正", "ハンマーの色の補正", "気温による補正", "ボーリングマシンのメーカー補正"], c: 1, e: "深い場所だと自重で締まって見えるから、N値を少し厳しめに評価することがあるわ。" },
+    { q: "土の「含水比」が「液性限界」を超えている粘土の状態は？", a: ["固体", "半固体", "塑性体", "液体"], c: 4, e: "もうドロドロの状態。自立すらできないわね。" },
+    { q: "孔内水平載荷試験（プレッシャーメーター試験）で直接求められる値は？", a: ["土の変形係数 E", "土の粘着力 c", "土の透水係数 k", "土の単位体積重量 γ"], c: 1, e: "側壁を膨らませて地盤の硬さを測るの。杭の水平抵抗の検討に必須よ。" },
+    { q: "N値から「内部摩擦角 φ」を推定する際、一般的に値が大きくなるのは？", a: ["均等係数の小さい砂", "粒径が揃っていない（粒度分布が良い）砂", "泥炭", "シルト"], c: 2, e: "いろんな大きさの粒が噛み合っている方が、摩擦は強くなるわ。" },
+    { q: "柱状図を確認する際、最も注意すべき「変化点」は？", a: ["N値が急激に変化している境界", "地下水位の位置", "土質が変わる境界", "これらすべて"], c: 4, e: "その通り！これらを立体的に捉えて、地盤の弱点を見つけるのがプロの仕事よ。"],
+];
+
+let cur = 0;
+
+function loadQ() {
+    const data = quizData[cur];
+    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
+    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const opts = document.getElementById('options');
+    opts.innerHTML = '';
+    data.a.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.innerText = (i+1) + ". " + t;
+        b.onclick = () => check(i+1);
+        opts.appendChild(b);
+    });
+    document.getElementById('quiz-ui').style.display = 'block';
+    document.getElementById('result-area').style.display = 'none';
+}
+
+function check(ans) {
+    const data = quizData[cur];
+    const res = document.getElementById('result-area');
+    const msg = document.getElementById('judge-msg');
+    const img = document.getElementById('haru-feedback');
+    const exp = document.getElementById('exp-text');
+    
+    document.getElementById('quiz-ui').style.display = 'none';
+    res.style.display = 'block';
+    
+    if(ans === data.c) {
+        msg.innerText = "❤️ 正解よ！ユウキ、冴えてるわね。";
+        msg.style.color = "#2e7d32";
+        img.src = "002.jpeg";
+        exp.innerText = data.e;
+    } else {
+        msg.innerText = "👠 あら、ちょっと勘違いかしら？";
+        msg.style.color = "#c62828";
+        img.src = "003.jpeg";
+        exp.innerText = "正解は「" + data.a[data.c-1] + "」よ。\n" + data.e;
+    }
+}
+
+function nextQ() {
+    cur++;
+    if(cur >= quizData.length) {
+        const opts = document.getElementById('options');
+        const qText = document.getElementById('q-text');
+        qText.innerText = "🎊 地盤プロファイラー、認定よ！";
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        document.getElementById('progress').innerText = "Complete!";
+        
+        opts.innerHTML = `
+            <div style="text-align:center; padding:20px; background:#e8f5e9; border-radius:15px; margin-bottom:15px;">
+                <p style="font-weight:bold; color:#2e7d32;">数字の羅列に過ぎない柱状図から、<br>現場の情景を浮かび上がらせる。<br>その想像力がユウキの強みになるわ！</p>
+            </div>
+            <button class="next-btn" style="background:#2e7d32;" onclick="location.reload()">🔄 もう一度チャレンジ</button>
+            <button class="next-btn" style="background:#b71c1c;" onclick="location.href='index.html'">🏠 ポータルへ戻る</button>
+        `;
+        return;
+    }
+    loadQ();
+}
+
+loadQ();
+</script>
+</body>
+</html>

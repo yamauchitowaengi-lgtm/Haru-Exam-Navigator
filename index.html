@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="manifest" href="manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハル式・技術士突破塾：ポータル</title>
+    <style>
+        :root {
+            --haru-red: #b71c1c; /* 少し深みのある知的な赤 */
+            --bg-gray: #f4f6f8;
+            --text-main: #263238;
+            --accent-gold: #af9500;
+        }
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+            background: var(--bg-gray);
+            padding: 20px;
+            text-align: center;
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .menu-card {
+            background: white;
+            padding: 40px 30px;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            max-width: 450px;
+            width: 95%;
+        }
+        
+        .haru-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 3px solid var(--haru-red);
+            margin-bottom: 20px;
+            object-fit: cover;
+        }
+
+        h1 {
+            font-size: 1.6em;
+            margin-bottom: 10px;
+            color: var(--haru-red);
+        }
+        .haru-prefix { margin-right: 5px; }
+        
+        .subtitle {
+            font-size: 0.95em;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            color: #546e7a;
+        }
+
+        .menu-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            text-align: left;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            background: #fff;
+            border: 1px solid #eceff1;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-main);
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            background: #fff5f5;
+            border-color: var(--haru-red);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px rgba(183, 28, 28, 0.1);
+        }
+
+        .nav-link-icon {
+            font-size: 1.2em;
+            margin-right: 15px;
+            width: 25px;
+            text-align: center;
+            color: var(--haru-red);
+        }
+
+        /* ご褒美要素：シークレットルーム */
+        .secret-link {
+            margin-top: 20px;
+            background: linear-gradient(135deg, #263238 0%, #455a64 100%);
+            color: white !important;
+            border: none;
+        }
+        .secret-link:hover {
+            background: linear-gradient(135deg, var(--haru-red) 0%, #880e4f 100%);
+            color: white !important;
+        }
+        .secret-link .nav-link-icon {
+            color: var(--accent-gold);
+        }
+        
+        .footer-message {
+            margin-top: 35px;
+            font-size: 0.8em;
+            color: #90a4ae;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="menu-card">
+    <img src="001.png" alt="ハルのイメージ" class="haru-avatar">
+
+    <h1><span class="haru-prefix">👠</span>ハル式・技術士突破塾</h1>
+    <p class="subtitle">ユウキ、250問の特訓ね。素晴らしいわ。<br>隙間時間、私と一緒に一歩ずつ進みましょう。</p>
+
+    <div class="menu-list">
+        <a href="01_earth pressure.html" class="nav-link">
+            <span class="nav-link-icon">01</span> 土圧
+        </a>
+        <a href="02_soil classification.html" class="nav-link">
+            <span class="nav-link-icon">02</span> 土質
+        </a>
+        <a href="03_slope failure.html" class="nav-link">
+            <span class="nav-link-icon">03</span> 斜面崩壊
+        </a>
+        <a href="04_slope stability analysis.html" class="nav-link">
+            <span class="nav-link-icon">04</span> 安定解析
+        </a>
+        <a href="05_measures against slopes.html" class="nav-link">
+            <span class="nav-link-icon">05</span> 斜面対策
+        </a>
+        <a href="06_landslide.html" class="nav-link">
+            <span class="nav-link-icon">06</span> 地すべり
+        </a>
+        <a href="07_liquefaction.html" class="nav-link">
+            <span class="nav-link-icon">07</span> 液状化
+        </a>
+        <a href="08_consolidation.html" class="nav-link">
+            <span class="nav-link-icon">08</span> 圧密
+        </a>
+        <a href="09_pile foundation.html" class="nav-link">
+            <span class="nav-link-icon">09</span> 杭基礎
+        </a>
+        <a href="10_earth retainer.html" class="nav-link">
+            <span class="nav-link-icon">10</span> 土留め
+        </a>
+
+        <a href="secret_room.html" class="nav-link secret-link">
+            <span class="nav-link-icon">✨</span> ハルの秘密の小部屋（休憩室）
+        </a>
+    </div>
+
+    <div class="footer-message">
+        Confidential: For yuki's eyes only.<br>
+        昨夜の琥珀色の余韻を、今日の活力に変えて。
+    </div>
+</div>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => console.log('Haru System: Standby OK.'));
+  }
+</script>
+</body>
+</html>

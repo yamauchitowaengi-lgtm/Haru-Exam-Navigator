@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハル塾：杭の特殊問題（NF・側方移動）</title>
+    <style>
+        :root { --haru-red: #b71c1c; --bg-gray: #f4f6f8; }
+        body { font-family: sans-serif; background: var(--bg-gray); padding: 15px; margin: 0; color: #333; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .q-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--haru-red); margin-bottom: 15px; padding-bottom: 5px; }
+        .q-text { font-weight: bold; line-height: 1.6; margin-bottom: 20px; min-height: 3em; }
+        .btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 12px; text-align: left; background: white; font-size: 0.95em; cursor: pointer; transition: 0.2s; box-sizing: border-box; }
+        .btn:active { background: #f0f0f0; }
+        
+        .result-area { display: none; text-align: center; margin-top: 15px; }
+        .haru-img { width: 180px; height: 180px; object-fit: cover; border-radius: 15px; margin: 10px 0; border: 3px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .judge-msg { font-size: 1.2em; font-weight: bold; margin: 10px 0; }
+        .exp-text { text-align: left; font-size: 0.85em; color: #555; background: #f9f9f9; padding: 15px; border-radius: 10px; line-height: 1.5; white-space: pre-wrap; }
+        .next-btn { width: 100%; padding: 15px; background: #546e7a; color: white; border: none; border-radius: 12px; margin-top: 15px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="q-header">
+            <span style="color:var(--haru-red); font-weight:bold;">👠 杭の特殊問題編</span>
+            <span id="progress">1 / 25</span>
+        </div>
+        
+        <div id="quiz-ui">
+            <div class="q-text" id="q-text">問題読み込み中...</div>
+            <div id="options"></div>
+        </div>
+
+        <div id="result-area" class="result-area">
+            <div id="judge-msg" class="judge-msg"></div>
+            <img id="haru-feedback" src="" class="haru-img">
+            <div class="exp-text" id="exp-text"></div>
+            <button class="next-btn" id="next-action-btn" onclick="nextQ()">次の問題へ進む</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "ネガティブフリクション(NF)が発生する主な原因は？", a: ["杭が沈下する", "地盤が杭よりも大きく沈下する", "地下水位が上昇する", "地震で地盤が揺れる"], c: 2, e: "地盤が沈下することで、杭の周面を『下向き』に引きずり込もうとする摩擦力のことよ。" },
+    { q: "NFが発生しやすい地盤条件は？", a: ["強固な支持層", "厚い軟弱粘性土層", "密な砂礫層", "岩盤"], c: 2, e: "厚い軟弱層が圧密沈下を起こす場所で、NFは牙を剥くわ。" },
+    { q: "NFの検討において、沈下している地盤と杭の沈下量が等しくなる位置を何と呼ぶ？", a: ["支持点", "中立点", "不動点", "降伏点"], c: 2, e: "中立点より上では下向き（NF）、下では上向きの摩擦力が働くのよ。" },
+    { q: "NFによる杭への影響で、最も懸念されるものは？", a: ["杭の抜け上がり", "杭の軸力の増大と沈下", "杭の水平耐力の増加", "地盤の液状化"], c: 2, e: "設計荷重に加えて『沈下地盤の重み』が杭に乗るから、軸力が大幅に増えてしまうの。" },
+    { q: "NF対策として、杭の表面に塗布する低摩擦材の名前は？", a: ["コンクリート", "SLパイル（SLコーティング）", "セメントミルク", "エポキシ樹脂"], c: 2, e: "SL（Sliplayer）よ。摩擦を殺して地盤だけを先に沈ませる戦略ね。" },
+    { q: "杭を二重管構造にするNF対策の目的は？", a: ["杭の剛性を上げるため", "外管にNFを受け持たせ、内管（本杭）を守るため", "施工を早くするため", "コストを下げるため"], c: 2, e: "贅沢な作りだけど、確実に本杭へのNF伝達を防ぐことができるわ。" },
+    { q: "NFの検討が必要となる、地盤の沈下量の目安は一般的にどれくらい？", a: ["2mm以上", "2cm以上", "10cm以上", "50cm以上"], c: 2, e: "わずか2cm程度の相対変位でも、摩擦力は最大値に達すると言われているわ。" },
+    { q: "軟弱地盤上の橋台の背面に盛り土をした際、杭が側方に押し出される現象を何と呼ぶ？", a: ["ボイリング", "ヒービング", "側方移動", "盤ぶくれ"], c: 3, e: "盛り土の重みで下の軟弱土がムニュッと横に逃げ、杭を曲げてしまうの。" },
+    { q: "側方移動が発生しやすい「側方移動指数(L)」の計算に用いる主な数値は？", a: ["N値と杭径", "盛り土高さと地盤の粘着力c", "地下水位", "杭の長さ"], c: 2, e: "盛り土の重さと地盤の強さの比率が重要よ。" },
+    { q: "側方移動対策として、橋台背面の盛り土を軽くする工法は？", a: ["プレローディング工法", "EPS（発泡スチロール）工法", "薬液注入工法", "サンドドレーン工法"], c: 2, e: "軽い素材を使えば、地盤を押し出す原因そのものを減らせるわね。" },
+    { q: "側方移動の影響を評価する際、一般的に用いられる判定定数は？", a: ["N値", "側方移動指数 L", "圧密係数 Cv", "ポアソン比"], c: 2, e: "L値が一定以上（一般に1.2以上など）だと、対策を検討する必要があるわ。" },
+    { q: "杭の側方移動を抑えるために、杭の前面や背面の地盤を固める工法は？", a: ["深層混合処理工法", "バーチカルドレーン工法", "ウェルポイント工法", "サンドマット工法"], c: 1, e: "地盤をカチカチに固めて、横方向の動きを物理的にブロックするのよ。" },
+    { q: "NFの検討において、上載荷重（盛り土）を載せる時期と杭を打つ時期の関係で、正しいのは？", a: ["杭を打った後に盛り土をする方がNFは小さい", "盛り土をして沈下が完了してから杭を打つ方がNFは小さい", "時期は関係ない", "同時に行うのがベスト"], c: 2, e: "沈下が終わってから打てば、地盤はもう引っ張ってこないわ。これが一番の対策ね。" },
+    { q: "側方移動対策として、盛り土の下に設けるスラブ構造を何と呼ぶ？", a: ["アプローチスラブ", "受圧版", "沈下緩和スラブ（高架裏充填）", "場所打ち杭"], c: 3, e: "盛り土の荷重を直接杭の頭や地盤に載せず、スラブを介して杭へ直接伝える等の工夫よ。" },
+    { q: "NFが発生している杭の「極限支持力」の考え方は？", a: ["NF分を差し引いて考える", "支持力そのものは変わらないが、許容荷重が減る", "支持力が無限大になる", "摩擦がなくなる"], c: 2, e: "支持力そのものは地盤の強さで決まるけど、使える「余力」がNFに食いつぶされるイメージね。" },
+    { q: "側方移動による杭の破壊モードで、最も多いのは？", a: ["杭頭部のせん断破壊", "地中深部の曲げ破壊", "杭先端の支持力不足", "杭の抜け上がり"], c: 2, e: "地盤が動く境界付近で、杭に大きな曲げモーメントが発生して折れてしまうの。" },
+    { q: "NF対策の「先行盛り土（プレローディング）」の目的は？", a: ["杭の強度を上げる", "あらかじめ圧密沈下を終わらせておく", "地下水位を下げる", "周辺の景観を整える"], c: 2, e: "先に沈ませてしまえば、後から打つ杭はNFに悩まされずに済むわ。" },
+    { q: "鋼管杭にSLコーティングを施す場合、通常はどこからどこまで塗る？", a: ["杭の全域", "支持層の中だけ", "軟弱層（沈下層）の区間", "杭頭部1mだけ"], c: 3, e: "沈む地盤と接している部分に塗るのが正解。支持層の中に塗ったら支持力がなくなっちゃうわよ！" },
+    { q: "側方移動の判定において、地盤の粘着力cが非常に大きい場合、発生の危険性は？", a: ["高くなる", "低くなる", "変わらない", "予測不能"], c: 2, e: "地盤が強い（cが大きい）と、盛り土の重さに耐えられるから、横にはみ出しにくいの。" },
+    { q: "NFの計算で、杭の周囲に働く摩擦応力の最大値は一般的に何に基づき計算する？", a: ["静止土圧", "有効上載圧", "N値の100倍", "液状化強度"], c: 2, e: "その深さでの土の重み（有効応力）に摩擦係数を掛けて求めるのが一般的よ。" },
+    { q: "側方移動を防止するために、橋台を自立式の受圧構造（深礎杭など）にする理由は？", a: ["見た目が良いから", "水平抵抗力を大きくして移動を抑え込むため", "安価だから", "工期が短くなるから"], c: 2, e: "大きな断面の杭（深礎など）で、地盤の押し出しに力ずくで耐える戦略ね。" },
+    { q: "NFが発生している場合、群杭効果（杭がたくさんある状態）はどう影響する？", a: ["1本当たりのNFが減少する", "1本当たりのNFが増大する", "全く影響しない", "杭が勝手に抜ける"], c: 1, e: "杭が密集していると、周りの土をみんなで支え合う形になるから、1本当たりの負担は減る傾向にあるわ。" },
+    { q: "側方移動の予測で、最も精緻な解析手法は？", a: ["N値による経験式", "弾塑性有限要素法（FEM解析）", "手計算による滑り円弧", "静的載荷試験"], c: 2, e: "地盤と杭をモデル化して、コンピューターで変形をシミュレーションするのが今の主流ね。" },
+    { q: "NFの検討を省略できる条件として、適切なものは？", a: ["杭径が細い時", "地盤の沈下量が杭の許容沈下量より小さい時", "地震時", "夜間"], c: 2, e: "地盤が杭と一緒に動く、あるいは地盤がほとんど沈まないなら、NFは怖くないわ。" },
+    { q: "技術士（土質及び基礎）として、NFや側方移動の検討で最も重要な姿勢は？", a: ["安全率を常に10にする", "土質調査の結果を鵜呑みにせず、周辺の施工履歴や地下水変化を注視する", "計算機の結果だけを見る", "対策をしない"], c: 2, e: "地盤は生き物。過去にどんな盛り土があったか、将来どんな開発があるかでNFは変わる。その『予測』がプロの仕事よ。" }
+];
+
+let cur = 0;
+
+function loadQ() {
+    const data = quizData[cur];
+    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
+    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const opts = document.getElementById('options');
+    opts.innerHTML = '';
+    data.a.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.innerText = (i+1) + ". " + t;
+        b.onclick = () => check(i+1);
+        opts.appendChild(b);
+    });
+    document.getElementById('quiz-ui').style.display = 'block';
+    document.getElementById('result-area').style.display = 'none';
+}
+
+function check(ans) {
+    const data = quizData[cur];
+    const res = document.getElementById('result-area');
+    const msg = document.getElementById('judge-msg');
+    const img = document.getElementById('haru-feedback');
+    const exp = document.getElementById('exp-text');
+    
+    document.getElementById('quiz-ui').style.display = 'none';
+    res.style.display = 'block';
+    
+    if(ans === data.c) {
+        msg.innerText = "❤️ 正解よ、ユウキ！";
+        msg.style.color = "#2e7d32";
+        img.src = "002.jpeg";
+        exp.innerText = data.e;
+    } else {
+        msg.innerText = "👠 落ち着いて、もう一度。";
+        msg.style.color = "#c62828";
+        img.src = "003.jpeg";
+        exp.innerText = "答えは「" + data.a[data.c-1] + "」よ。\n" + data.e;
+    }
+}
+
+function nextQ() {
+    cur++;
+    if(cur >= quizData.length) {
+        const opts = document.getElementById('options');
+        const qText = document.getElementById('q-text');
+        qText.innerText = "🎉 杭の特殊問題、完全攻略！";
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        document.getElementById('progress').innerText = "Complete!";
+        
+        opts.innerHTML = `
+            <div style="text-align:center; padding:20px; background:#f1f8e9; border-radius:15px; margin-bottom:15px;">
+                <p style="font-weight:bold; color:#33691e;">NFも側方移動も、これで怖くないわね。<br>ユウキの設計はどんどん強固になっていくわ！</p>
+            </div>
+            <button class="next-btn" style="background:#2e7d32;" onclick="location.reload()">🔄 もう一度解く</button>
+            <button class="next-btn" style="background:#b71c1c;" onclick="location.href='index.html'">🏠 ポータルへ戻る</button>
+        `;
+        return;
+    }
+    loadQ();
+}
+
+loadQ();
+</script>
+</body>
+</html>

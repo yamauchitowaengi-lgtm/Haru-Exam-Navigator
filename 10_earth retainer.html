@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハル塾：掘削底面の安定攻略</title>
+    <style>
+        :root { --haru-red: #b71c1c; --bg-gray: #f4f6f8; }
+        body { font-family: sans-serif; background: var(--bg-gray); padding: 15px; margin: 0; color: #333; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .q-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--haru-red); margin-bottom: 15px; padding-bottom: 5px; }
+        .q-text { font-weight: bold; line-height: 1.6; margin-bottom: 20px; min-height: 3em; }
+        .btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 12px; text-align: left; background: white; font-size: 0.95em; cursor: pointer; transition: 0.2s; box-sizing: border-box; }
+        .btn:active { background: #f0f0f0; }
+        
+        .result-area { display: none; text-align: center; margin-top: 15px; }
+        .haru-img { width: 180px; height: 180px; object-fit: cover; border-radius: 15px; margin: 10px 0; border: 3px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .judge-msg { font-size: 1.2em; font-weight: bold; margin: 10px 0; }
+        .exp-text { text-align: left; font-size: 0.85em; color: #555; background: #f9f9f9; padding: 15px; border-radius: 10px; line-height: 1.5; white-space: pre-wrap; }
+        .next-btn { width: 100%; padding: 15px; background: #546e7a; color: white; border: none; border-radius: 12px; margin-top: 15px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="q-header">
+            <span style="color:var(--haru-red); font-weight:bold;">👠 掘削安定編</span>
+            <span id="progress">1 / 25</span>
+        </div>
+        
+        <div id="quiz-ui">
+            <div class="q-text" id="q-text">問題読み込み中...</div>
+            <div id="options"></div>
+        </div>
+
+        <div id="result-area" class="result-area">
+            <div id="judge-msg" class="judge-msg"></div>
+            <img id="haru-feedback" src="" class="haru-img">
+            <div class="exp-text" id="exp-text"></div>
+            <button class="next-btn" onclick="nextQ()">次の問題へ進む</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "砂質土地盤で、上向きの浸透水により有効応力がゼロになり、砂が沸騰するように噴き出す現象は？", a: ["ヒービング", "ボイリング", "盤ぶくれ", "側方流動"], c: 2, e: "ボイリングは『砂質土』特有の現象。クイックサンド状態になって支持力が消失するわ。" },
+    { q: "軟弱な粘土地盤において、背面の土塊重量が底面の抵抗を上回り、底面が盛り上がる現象は？", a: ["ボイリング", "パイピング", "ヒービング", "盤ぶくれ"], c: 3, e: "ヒービングは『粘性土』。滑り円弧状の破壊が起きるのが特徴ね。" },
+    { q: "下部に被圧帯水層があり、その水圧で底面の不透水層が持ち上げられる現象は？", a: ["ヒービング", "ボイリング", "盤ぶくれ", "液状化"], c: 3, e: "不透水層（粘土層など）が『皿』のように持ち上がるから『盤ぶくれ』と呼ぶわ。" },
+    { q: "ボイリングの安定検討において、一般的に必要とされる安全率Fsの値は？", a: ["Fs ≧ 1.0", "Fs ≧ 1.2", "Fs ≧ 1.5", "Fs ≧ 2.0"], c: 2, e: "道路土工や建築基礎構造設計指針では、一般的に1.2以上が基準とされるわ。" },
+    { q: "テルツァギによるヒービングの安全率検討の対象は？", a: ["根入れ深さ全体の土塊", "土留め壁背面の土塊重量と底面の粘着力", "上向きの動水勾配", "被圧水頭"], c: 2, e: "背面の荷重と、掘削底面（および側方）の抵抗力のバランスで決まるの。" },
+    { q: "ボイリング対策として、最も直接的で効果的な方法は？", a: ["掘削幅を広げる", "土留め壁の根入れを不透水層まで深く伸ばす", "背面に盛り土をする", "粘土を混ぜる"], c: 2, e: "浸透路を長くするか、不透水層で遮断するのが一番。基本は『根入れの延長』よ。" },
+    { q: "ヒービングが発生しやすい地盤条件は？", a: ["締まった砂礫層", "過圧密粘土層", "非常に軟弱な正規圧密粘土層", "地下水位の低い砂層"], c: 3, e: "粘着力(c)が小さく、層厚が厚い軟弱粘土地盤はヒービングの危険性が極めて高いわ。" },
+    { q: "盤ぶくれの判定に用いる『被圧水頭』を測定するために必要なものは？", a: ["検尺", "ピエゾメータ（観測井）", "標準貫入試験", "土粒子の密度試験"], c: 2, e: "深い場所にある帯水層の水圧（水頭）を正確に把握することが設計の第一歩よ。" },
+    { q: "盤ぶくれを防止するために、被圧帯水層から地下水を抜く工法は？", a: ["薬液注入工法", "ウェルポイント工法", "ディープウェル工法", "サンドドレーン工法"], c: 3, e: "深い位置にある被圧水圧を下げるには、ディープウェルによる揚水が効果的よ。" },
+    { q: "ボイリング判定の指標となる『限界動水勾配(ic)』の式は？（γw:水の単位重量）", a: ["ic = γ' / γw", "ic = γsat / γw", "ic = c / γw", "ic = N値 / 10"], c: 1, e: "水中単位重量(γ')を水の単位重量で割った値。概ね 1.0 前後になることが多いわ。" },
+    { q: "ヒービング対策として、掘削底面付近を固化させる工法は？", a: ["リチャージ工法", "深層混合処理工法", "アンカー工法", "軽量盛土工法"], c: 2, e: "底面付近の強度を高める（改良する）ことで、滑り破壊を力ずくで抑え込むのよ。" },
+    { q: "盤ぶくれの安全率計算において、抵抗力として見込むのは？", a: ["土留め壁の摩擦力", "掘削底面に残る不透水層の自重", "周囲の建物の重量", "大気圧"], c: 2, e: "残った粘土層などの自重（＋粘着力）が、下からの水圧に勝てるかを検討するの。" },
+    { q: "土留め壁の剛性を高めることは、ヒービング対策として？", a: ["極めて有効である", "あまり効果がない", "逆効果である", "ボイリング対策になる"], c: 2, e: "ヒービングは地盤全体の安定の問題。壁を強くするより、根入れを深くするか地盤改良が基本よ。" },
+    { q: "パイピング現象の説明として適切なものは？", a: ["不透水層が持ち上がる", "土留め壁の継ぎ目などから水と一緒に土砂が流出する", "粘土が盛り上がる", "空気が噴き出す"], c: 2, e: "局所的に水路ができて、土砂が吸い出される現象。ボイリングと併発することも多いわ。" },
+    { q: "ボイリングの検討で、浸透路長を計算するために必要な図は？", a: ["e-log p曲線", "流網（フローネット）", "粒度分布曲線", "柱状図"], c: 2, e: "水がどう流れるかを視覚化した流網から、各点の動水勾配を求めるのが精緻な検討ね。" },
+    { q: "ヒービングの検討において、掘削底面下の粘土層が薄く、その下に強固な層がある場合は？", a: ["安定性は低下する", "安定性は向上する", "検討不要になる", "ボイリングが起きる"], c: 2, e: "滑り円弧が強固な層に阻まれて深くまで回れないため、安定性は良くなるわ。" },
+    { q: "盤ぶくれ対策で、掘削底面を厚く保護するために打設するものは？", a: ["水中コンクリート（ベースコン）", "防草シート", "アスファルト", "砕石"], c: 1, e: "自重を稼ぐために、厚い水中コンクリートを打って水圧に対抗することもあるわ。" },
+    { q: "地盤改良（噴射攪拌工法など）を土留め壁の先端付近に行う主な目的は？", a: ["ボイリングの浸透経路遮断とヒービング抑制", "景観の保護", "コスト削減", "地下水位の上昇"], c: 1, e: "根入れ付近を固めることで、水も土も動かさないようにする、実務でよく使われる手法よ。" },
+    { q: "ヒービングの計算で、背面の載荷重（工事車両等）を考慮すると安全率は？", a: ["上がる", "下がる", "変わらない", "ゼロになる"], c: 2, e: "背面の重みは『押し出す力』になるから、載荷重が増えるほど危険側になるわ。" },
+    { q: "ボイリングの検討箇所として最も危険なのは？", a: ["土留め壁の背面", "土留め壁のすぐ内側（掘削側）", "掘削エリアの中央", "支持層の中"], c: 2, e: "壁に沿って水が上がってきやすいため、壁のすぐ内側が最も動水勾配が大きくなるの。" },
+    { q: "『限界埋込み深さ』とは何の現象に関係する用語？", a: ["圧密", "ボイリング・ヒービングの安定を確保できる最小の根入れ長", "杭の支持層までの深さ", "地下水の限界"], c: 2, e: "Fs≧1.2を満たすために必要な「最低限の根入れ」のことよ。設計の基本ね。" },
+    { q: "盤ぶくれが発生した場合、まず最初に行う応急処置として適切なのは？", a: ["さらに掘削を進める", "即座に埋め戻し（水張り等）を行い、外水圧とバランスさせる", "現場から離れる", "壁を叩く"], c: 2, e: "水圧のバランスを崩したのが原因だから、水を張ったり土を戻したりして『重し』をするのが鉄則。" },
+    { q: "ヒービングの判定において、土の粘着力cが増大すると安全率は？", a: ["上がる", "下がる", "変わらない", "計算不可になる"], c: 1, e: "粘着力は『粘り強さ（抵抗力）』。これが大きいほどヒービングには強くなるわ。" },
+    { q: "ボイリングが起きやすい『均等係数の小さい細砂』とは、どのような砂？", a: ["粒径がバラバラな砂", "粒径が揃っている砂", "粘土が混じった砂", "石ころだらけの砂"], c: 2, e: "粒径が揃っていると隙間が繋がりやすく、水の通り道になりやすいから危険なの。" },
+    { q: "技術士の論文で「掘削の安定」について述べる際、最も重視すべき視点は？", a: ["計算式の正確な暗記", "事前調査（土質、地下水）とモニタリング（計測管理）の重要性", "工法の名前をたくさん書く", "工事費の安さ"], c: 2, e: "設計時の予測だけでなく、現場での水位や変位の『計測管理』をどう行うかが、プロの解答よ。" }
+];
+
+let cur = 0;
+
+function loadQ() {
+    const data = quizData[cur];
+    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
+    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const opts = document.getElementById('options');
+    opts.innerHTML = '';
+    data.a.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.innerText = (i+1) + ". " + t;
+        b.onclick = () => check(i+1);
+        opts.appendChild(b);
+    });
+    document.getElementById('quiz-ui').style.display = 'block';
+    document.getElementById('result-area').style.display = 'none';
+}
+
+function check(ans) {
+    const data = quizData[cur];
+    const res = document.getElementById('result-area');
+    const msg = document.getElementById('judge-msg');
+    const img = document.getElementById('haru-feedback');
+    const exp = document.getElementById('exp-text');
+    
+    document.getElementById('quiz-ui').style.display = 'none';
+    res.style.display = 'block';
+    
+    if(ans === data.c) {
+        msg.innerText = "❤️ 正解よ、ユウキ！";
+        msg.style.color = "#2e7d32";
+        img.src = "002.jpeg";
+        exp.innerText = data.e;
+    } else {
+        msg.innerText = "👠 落ち着いて、もう一度。";
+        msg.style.color = "#c62828";
+        img.src = "003.jpeg";
+        exp.innerText = "答えは「" + data.a[data.c-1] + "」よ。\n" + data.e;
+    }
+}
+
+function nextQ() {
+    cur++;
+    if(cur >= quizData.length) {
+        const opts = document.getElementById('options');
+        const qText = document.getElementById('q-text');
+        qText.innerText = "🎉 掘削の安定、全問制覇ね！";
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        document.getElementById('progress').innerText = "Complete!";
+        
+        opts.innerHTML = `
+            <div style="text-align:center; padding:20px; background:#fff3e0; border-radius:15px; margin-bottom:15px;">
+                <p style="font-weight:bold; color:#e65100;">ボイリングもヒービングも、<br>これで実務のトラブル回避もバッチリよ！</p>
+            </div>
+            <button class="next-btn" style="background:#2e7d32;" onclick="location.reload()">🔄 もう一度解く</button>
+            <button class="next-btn" style="background:#b71c1c;" onclick="location.href='index.html'">🏠 ポータルへ戻る</button>
+        `;
+        return;
+    }
+    loadQ();
+}
+
+loadQ();
+</script>
+</body>
+</html>

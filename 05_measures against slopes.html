@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハル塾：法面対策工（抑制・抑止）</title>
+    <style>
+        :root { --haru-red: #b71c1c; --bg-gray: #f4f6f8; }
+        body { font-family: sans-serif; background: var(--bg-gray); padding: 15px; margin: 0; color: #333; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .q-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--haru-red); margin-bottom: 15px; padding-bottom: 5px; }
+        .q-text { font-weight: bold; line-height: 1.6; margin-bottom: 20px; min-height: 3em; }
+        .btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 12px; text-align: left; background: white; font-size: 0.95em; cursor: pointer; transition: 0.2s; box-sizing: border-box; }
+        .btn:active { background: #f0f0f0; }
+        
+        .result-area { display: none; text-align: center; margin-top: 15px; }
+        .haru-img { width: 180px; height: 180px; object-fit: cover; border-radius: 15px; margin: 10px 0; border: 3px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .judge-msg { font-size: 1.2em; font-weight: bold; margin: 10px 0; }
+        .exp-text { text-align: left; font-size: 0.85em; color: #555; background: #f9f9f9; padding: 15px; border-radius: 10px; line-height: 1.5; white-space: pre-wrap; }
+        .next-btn { width: 100%; padding: 15px; background: #546e7a; color: white; border: none; border-radius: 12px; margin-top: 15px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="q-header">
+            <span style="color:var(--haru-red); font-weight:bold;">👠 抑制工 vs 抑止工</span>
+            <span id="progress">1 / 25</span>
+        </div>
+        
+        <div id="quiz-ui">
+            <div class="q-text" id="q-text">問題読み込み中...</div>
+            <div id="options"></div>
+        </div>
+
+        <div id="result-area" class="result-area">
+            <div id="judge-msg" class="judge-msg"></div>
+            <img id="haru-feedback" src="" class="haru-img">
+            <div class="exp-text" id="exp-text"></div>
+            <button class="next-btn" id="next-action-btn" onclick="nextQ()">次の問題へ進む</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "「抑制工」の定義として正しいものは？", a: ["構造物の抵抗力で滑動を止める工法", "地形や地下水などの自然条件を変化させて安定を図る工法", "コンクリートで斜面を覆い隠す工法", "斜面の角度を急にする工法"], c: 2, e: "原因（地下水や重み）を取り除くのが『抑制工』よ。自然に寄り添う対策ね。" },
+    { q: "「抑止工」の定義として正しいものは？", a: ["地下水を抜く工法", "木を植えて根を張らせる工法", "杭やアンカー等の構造物の抵抗力を利用する工法", "土を削って軽くする工法"], c: 3, e: "力ずく（構造物の力）で滑り出すのを『抑止』するのが抑止工よ。" },
+    { q: "抑制工のうち、滑動力となる土塊の重さを減らす工法は？", a: ["排土工（頭部排土）", "押え盛土工", "水抜きボーリング工", "アンカー工"], c: 1, e: "滑りやすい上の方（頭部）の土を退ければ、押し出す力が減るわよね。" },
+    { q: "滑り面の末端付近に土を盛り、抵抗力を増やす抑制工は？", a: ["排土工", "押え盛土工", "地中遮断壁", "植生工"], c: 2, e: "末端（脚部）を重くして、滑り出そうとする土を『通せんぼ』するの。" },
+    { q: "地下水による間隙水圧を下げるために、斜面から横向きに穴を掘る工法は？", a: ["集水井工", "水抜きボーリング工（横穴）", "排水トンネル工", "地下連続壁"], c: 2, e: "最もポピュラーな抑制工の一つね。水を抜けば有効応力が上がって安定するわ。" },
+    { q: "地滑り地帯で、広範囲の地下水を集中的に集めて排出する大型の施設は？", a: ["集水井工", "カゴ枠", "土留め壁", "自由勾配側溝"], c: 1, e: "大きな井戸を掘って、そこに向かって何本もボーリングを打つ、地滑り対策の主役よ。" },
+    { q: "「グラウンドアンカー工」は、抑制工・抑止工のどちらに分類される？", a: ["抑制工", "抑止工", "どちらでもない", "工法による"], c: 2, e: "鋼線の引張力で土塊を不動地盤に締め付けるから、強力な『抑止工』よ。" },
+    { q: "アンカー工の設計において、定着部を設けるべき場所はどこ？", a: ["滑り面より上の不安定土塊内", "滑り面より下の不動地盤（安定層）", "地表面付近", "粘性土層の中"], c: 2, e: "動かない場所（岩盤など）にしっかり固定しないと、アンカーごと滑っちゃうわ。" },
+    { q: "斜面にRC格子の枠を作り、その交点をアンカーや杭で固定する工法は？", a: ["受圧板工（法枠工）", "植生マット工", "吹付工", "落石防護網"], c: 1, e: "法枠で面を押さえつつ、アンカーで点固定する。抑止工の定番ね。" },
+    { q: "抑止杭工（受動杭）の設計で、杭に期待する主な抵抗は？", a: ["杭の引張抵抗", "杭のせん断・曲げ抵抗", "杭の先端支持力", "杭の周面摩擦力"], c: 2, e: "滑り面を串刺しにして、杭が『ポキッ』と折れない強さで土を支えるの。" },
+    { q: "地すべり対策の優先順位として、一般的に正しい考え方は？", a: ["まず抑止工（構造物）から検討する", "まず抑制工（水抜き・排土）から検討する", "最初からトンネルを掘る", "何もしない"], c: 2, e: "基本は抑制工。自然のバランスを整えて、それでも足りない分を抑止工で補うのが経済的よ。" },
+    { q: "アンカー工の緊張力を長期間維持するために、頭部で行うべき処置は？", a: ["防錆処理と定着具の保護", "放置", "油を塗るだけ", "毎年締め直す"], c: 1, e: "アンカーは『錆び』が天敵。腐食して切れたら一気に崩壊するリスクがあるわ。" },
+    { q: "鋼管杭の中に鉄筋を挿入し、コンクリートを充填して強度を高める抑止杭は？", a: ["場所打ち杭", "芯材挿入鋼管杭", "PC杭", "松杭"], c: 2, e: "地すべりの大きな力に耐えるため、鋼管と鉄筋で最強の棒を作るの。" },
+    { q: "法面の侵食を防ぐために、種子や肥料を吹き付ける工法は？", a: ["モルタル吹付工", "植生工（客土吹付）", "コンクリート枠工", "地盤改良"], c: 2, e: "緑化は景観だけでなく、雨水による表面侵食（ウォッシュアウト）を防ぐ重要な抑制工よ。" },
+    { q: "アンカー工の引抜試験（確認試験）の目的は？", a: ["設計通りの引抜抵抗力があるか確認する", "土の色を確認する", "地下水位を測る", "アンカーの長さを測る"], c: 1, e: "計算通りに地盤がアンカーを掴んでいるか、実際に引っ張って確かめるの。必須の手順よ。" },
+    { q: "「鉄筋挿入工（ロックボルト）」とアンカー工の大きな違いは？", a: ["長さが短い（一般的に3～5m程度）", "引張力をかけない（未緊張）ことが多い", "滑り面を貫通させない", "AとBの両方"], c: 4, e: "アンカーは長く、緊張力を導入する。ボルトは短く、地山と一体化して補強するイメージね。" },
+    { q: "地すべり防止のために、表面に流れる雨水を速やかに排出する工法は？", a: ["地下水排除工", "地表水排除工（水路）", "暗渠排水工", "浸透桝"], c: 2, e: "山に水を染み込ませない！これが抑制工の第一歩よ。" },
+    { q: "切土法面で、岩盤の風化を防止するために全面を覆う工法は？", a: ["コンクリート吹付工", "種子散布工", "カゴ枠工", "アンカー工"], c: 1, e: "岩が空気に触れてボロボロになるのを防ぐために、コンクリートの膜で密閉するの。" },
+    { q: "抑止工としての「擁壁」を設置する際に、最も留意すべき点は？", a: ["擁壁自体の重さが滑動力を増やさないか", "擁壁の見た目", "擁壁の色", "擁壁の上の植生"], c: 1, e: "重たい擁壁を斜面の途中に置くと、その重みで滑りやすくなることがあるの。配置には注意よ。" },
+    { q: "地中深くの地下水を重力で排出するために、山の麓から掘る工法は？", a: ["排水トンネル工", "集水井", "縦溝工", "水抜きボーリング"], c: 1, e: "大規模な地すべりで、山全体の水位をガッツリ下げたい時に使うわ。" },
+    { q: "アンカー工が「永久アンカー」と呼ばれるための条件は？", a: ["100年もつこと", "二重防食（テンドン全体を被覆）が施されていること", "太さが10cm以上あること", "色が青いこと"], c: 2, e: "地中はずっと湿っているから、テンドン（鋼材）を樹脂やグリースで守る二重防食が必須よ。" },
+    { q: "斜面の安定性を評価する際、対策工を施した後の目標安全率は？", a: ["1.0", "1.2～1.5程度", "2.0以上", "無限大"], c: 2, e: "重要度や常時・地震時の区分によるけど、だいたいこの範囲を狙って設計するわ。" },
+    { q: "抑制工の排土工（頭部排土）を行う際に注意すべき周辺環境は？", a: ["天端付近にある建物や道路の崩落", "谷底の植生", "風向き", "気温"], c: 1, e: "土を削る＝支えを無くすことにもなるわ。上の構造物が道連れにならないか確認して。" },
+    { q: "抑止杭を設置する列数や間隔を決定する際に考慮すべき「アーチ作用」とは？", a: ["杭と杭の間を土が通り抜けない現象", "杭がアーチ状に曲がること", "地表面がアーチ状に盛り上がること", "虹が出ること"], c: 1, e: "杭の間隔を適切にすれば、土が杭に引っかかって止まるの。広すぎると土が漏れちゃうわ。" },
+    { q: "技術士として、対策工法を選定する際に最も優先すべき視点は？", a: ["最新の派手な工法を使う", "過去の失敗事例に学び、現場の地質・地形・社会的制約に最適かつ経済的な手法を選ぶ", "工事費を一番高くする", "自分の好きな工法にする"], c: 2, e: "現場をよく見て、一番理にかなった『処方箋』を書く。それがユウキ、あなたの役割よ！"],
+];
+
+let cur = 0;
+
+function loadQ() {
+    const data = quizData[cur];
+    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
+    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const opts = document.getElementById('options');
+    opts.innerHTML = '';
+    data.a.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.innerText = (i+1) + ". " + t;
+        b.onclick = () => check(i+1);
+        opts.appendChild(b);
+    });
+    document.getElementById('quiz-ui').style.display = 'block';
+    document.getElementById('result-area').style.display = 'none';
+}
+
+function check(ans) {
+    const data = quizData[cur];
+    const res = document.getElementById('result-area');
+    const msg = document.getElementById('judge-msg');
+    const img = document.getElementById('haru-feedback');
+    const exp = document.getElementById('exp-text');
+    
+    document.getElementById('quiz-ui').style.display = 'none';
+    res.style.display = 'block';
+    
+    if(ans === data.c) {
+        msg.innerText = "❤️ その通りよ、ユウキ！";
+        msg.style.color = "#2e7d32";
+        img.src = "002.jpeg";
+        exp.innerText = data.e;
+    } else {
+        msg.innerText = "👠 おっと、うっかりかな？";
+        msg.style.color = "#c62828";
+        img.src = "003.jpeg";
+        exp.innerText = "正解は「" + data.a[data.c-1] + "」よ。\n" + data.e;
+    }
+}
+
+function nextQ() {
+    cur++;
+    if(cur >= quizData.length) {
+        const opts = document.getElementById('options');
+        const qText = document.getElementById('q-text');
+        qText.innerText = "🎉 対策工法マスター、誕生ね！";
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        document.getElementById('progress').innerText = "Complete!";
+        
+        opts.innerHTML = `
+            <div style="text-align:center; padding:20px; background:#f3e5f5; border-radius:15px; margin-bottom:15px;">
+                <p style="font-weight:bold; color:#7b1fa2;">抑制工で原因を絶ち、抑止工でトドメを刺す。<br>このバランス感覚が実務でも論文でも光るはずよ！</p>
+            </div>
+            <button class="next-btn" style="background:#2e7d32;" onclick="location.reload()">🔄 もう一度チャレンジ</button>
+            <button class="next-btn" style="background:#b71c1c;" onclick="location.href='index.html'">🏠 ポータルへ戻る</button>
+        `;
+        return;
+    }
+    loadQ();
+}
+
+loadQ();
+</script>
+</body>
+</html>
