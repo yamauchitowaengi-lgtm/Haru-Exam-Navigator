@@ -69,16 +69,22 @@ const quizData = [
     { q: "地すべり対策の「水抜き」で、集水井からさらに横に伸ばすボーリングを何と呼ぶ？", a: ["垂直ボーリング", "集水ボーリング", "排水ボーリング", "確認ボーリング"], c: 2, e: "井戸から横に手を伸ばして、効率よく水を集めるイメージよ。" },
     { q: "表層崩壊と深層崩壊を「崩壊厚さ」で区別する場合、深層崩壊は何m以上とされることが多い？（目安）", a: ["5m以上", "10m以上（または基盤岩を含む）", "50m以上", "100m以上"], c: 2, e: "明確な定義はないけれど、一般的には10mを超えるような大規模なものを指すわ。" },
     { q: "地すべり地の土塊に見られる、段差状の地形を何と呼ぶ？", a: ["段丘", "亀裂", "横隆起（段差）", "全て正解"], c: 4, e: "地ですべりが起きると、階段状の地形（滑落崖や末端隆起）が形成されるの。" },
-    { q: "技術士として崩壊現場を調査する際、最も重視すべき「証拠」は？", a: ["前日の雨量", "滑り面の状況と地下水の出口（湧水点）", "土砂の量", "周辺の景色"], c: 2, e: "「どこが滑り、どこから水が出たか」。これが対策工を決める最大のヒントよ！"],
+    { q: "技術士として崩壊現場を調査する際、最も重視すべき「証拠」は？", a: ["前日の雨量", "滑り面の状況と地下水の出口（湧水点）", "土砂の量", "周辺の景色"], c: 2, e: "「どこが滑り、どこから水が出たか」。これが対策工を決める最大のヒントよ！"}
 ];
 
 let cur = 0;
 
 function loadQ() {
     const data = quizData[cur];
-    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
-    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const qText = document.getElementById('q-text');
+    const prog = document.getElementById('progress');
     const opts = document.getElementById('options');
+    
+    if(!qText || !opts) return;
+
+    qText.innerText = (cur+1) + ". " + data.q;
+    prog.innerText = (cur+1) + " / " + quizData.length;
+    
     opts.innerHTML = '';
     data.a.forEach((t, i) => {
         const b = document.createElement('button');
@@ -136,7 +142,7 @@ function nextQ() {
     loadQ();
 }
 
-loadQ();
+window.onload = loadQ;
 </script>
 </body>
 </html>

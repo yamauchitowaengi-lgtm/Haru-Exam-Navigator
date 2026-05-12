@@ -69,16 +69,22 @@ const quizData = [
     { q: "「地すべり防止杭」を設置する場合、杭の先端はどこまで入れる必要がある？", a: ["滑り面の直上", "滑り面を貫通し、不動地盤に十分な根入れを確保する", "どこでもよい", "地表から1m"], c: 2, e: "滑り面で切れないよう、不動地盤にしっかり固定（受働抵抗を期待）するの。" },
     { q: "「横ボーリング工」の主な目的は？", a: ["地質の調査", "滑り面の地下水を重力で外に排出する", "杭を打つための下穴", "アンカーを差し込む"], c: 2, e: "集水井や水路に向かって、斜めに穴を開けて水を抜く、抑制工の基本よ。" },
     { q: "「押え盛土工」を施工する際の注意点は？", a: ["なるべく重い材料を使う", "盛土自体が滑り出さないよう、基礎処理や排水処理を確実に行う", "上部に設置する", "土を盛るだけで良い"], c: 2, e: "良かれと思って盛った土が、新たな地すべりを誘発したら目も当てられないわ。" },
-    { q: "技術士の口頭試験でも聞かれる、「抑制工」と「抑止工」の併用において留意すべき点は？", a: ["どちらか一方で良い", "まず抑制工で安定度を高め、不足分を抑止工で補うのが合理的", "抑止工を先にやる", "適当に組み合わせる"], c: 2, e: "経済性と確実性のバランス。まずは「水を抜く（抑制）」のが技術者の王道よ！"],
+    { q: "技術士の口頭試験でも聞かれる、「抑制工」と「抑止工」の併用において留意すべき点は？", a: ["どちらか一方で良い", "まず抑制工で安定度を高め、不足分を抑止工で補うのが合理的", "抑止工を先にやる", "適当に組み合わせる"], c: 2, e: "経済性と確実性のバランス。まずは「水を抜く（抑制）」のが技術者の王道よ！"}
 ];
 
 let cur = 0;
 
 function loadQ() {
     const data = quizData[cur];
-    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
-    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const qText = document.getElementById('q-text');
+    const prog = document.getElementById('progress');
     const opts = document.getElementById('options');
+    
+    if(!qText || !opts) return;
+
+    qText.innerText = (cur+1) + ". " + data.q;
+    prog.innerText = (cur+1) + " / " + quizData.length;
+    
     opts.innerHTML = '';
     data.a.forEach((t, i) => {
         const b = document.createElement('button');
@@ -136,7 +142,7 @@ function nextQ() {
     loadQ();
 }
 
-loadQ();
+window.onload = loadQ;
 </script>
 </body>
 </html>

@@ -69,16 +69,22 @@ const quizData = [
     { q: "斜面の安定性を評価する際、対策工を施した後の目標安全率は？", a: ["1.0", "1.2～1.5程度", "2.0以上", "無限大"], c: 2, e: "重要度や常時・地震時の区分によるけど、だいたいこの範囲を狙って設計するわ。" },
     { q: "抑制工の排土工（頭部排土）を行う際に注意すべき周辺環境は？", a: ["天端付近にある建物や道路の崩落", "谷底の植生", "風向き", "気温"], c: 1, e: "土を削る＝支えを無くすことにもなるわ。上の構造物が道連れにならないか確認して。" },
     { q: "抑止杭を設置する列数や間隔を決定する際に考慮すべき「アーチ作用」とは？", a: ["杭と杭の間を土が通り抜けない現象", "杭がアーチ状に曲がること", "地表面がアーチ状に盛り上がること", "虹が出ること"], c: 1, e: "杭の間隔を適切にすれば、土が杭に引っかかって止まるの。広すぎると土が漏れちゃうわ。" },
-    { q: "技術士として、対策工法を選定する際に最も優先すべき視点は？", a: ["最新の派手な工法を使う", "過去の失敗事例に学び、現場の地質・地形・社会的制約に最適かつ経済的な手法を選ぶ", "工事費を一番高くする", "自分の好きな工法にする"], c: 2, e: "現場をよく見て、一番理にかなった『処方箋』を書く。それがユウキ、あなたの役割よ！"],
+    { q: "技術士として、対策工法を選定する際に最も優先すべき視点は？", a: ["最新の派手な工法を使う", "過去の失敗事例に学び、現場の地質・地形・社会的制約に最適かつ経済的な手法を選ぶ", "工事費を一番高くする", "自分の好きな工法にする"], c: 2, e: "現場をよく見て、一番理にかなった『処方箋』を書く。それがユウキ、あなたの役割よ！"}
 ];
 
 let cur = 0;
 
 function loadQ() {
     const data = quizData[cur];
-    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
-    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const qText = document.getElementById('q-text');
+    const prog = document.getElementById('progress');
     const opts = document.getElementById('options');
+    
+    if(!qText || !opts) return;
+
+    qText.innerText = (cur+1) + ". " + data.q;
+    prog.innerText = (cur+1) + " / " + quizData.length;
+    
     opts.innerHTML = '';
     data.a.forEach((t, i) => {
         const b = document.createElement('button');
@@ -136,7 +142,7 @@ function nextQ() {
     loadQ();
 }
 
-loadQ();
+window.onload = loadQ;
 </script>
 </body>
 </html>

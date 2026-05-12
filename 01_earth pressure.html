@@ -44,6 +44,7 @@
 </div>
 
 <script>
+// 空白文字を排除したクリーンなデータ
 const quizData = [
     { q: "擁壁が背面土から離れる方向に移動したときに作用する土圧は？", a: ["静止土圧", "主働土圧", "受働土圧", "側圧"], c: 2, e: "壁が土から逃げるのが『主働』よ。逆に土を押しつぶすのが『受働』ね。" },
     { q: "主働土圧係数(Ka)と受働土圧係数(Kp)の大小関係で正しいのは？", a: ["Ka > Kp", "Ka = Kp", "Ka < Kp", "土質による"], c: 3, e: "受働土圧は土の抵抗力だから、主働土圧よりずっと大きくなるわ。" },
@@ -69,16 +70,22 @@ const quizData = [
     { q: "片持梁式擁壁（L型・T型）の設計で、竪壁（たてかべ）の付け根にかかるモーメントの計算に使う土圧は？", a: ["仮想背面の土圧", "竪壁背面に直接作用する土圧", "受働土圧", "全土圧の半分"], c: 2, e: "竪壁自体の設計（鉄筋量決定）には、その壁に直接かかる土圧を使うわ。全体の安定計算とは別よ。" },
     { q: "地下水位が高い砂質土地盤で、掘削時に底面から水が噴き出す現象は？", a: ["ヒービング", "ボイリング", "パイピング", "液状化"], c: 2, e: "ボイリングよ。動水勾配が限界を超えると砂が踊りだすの。土圧バランスも崩れるわ。" },
     { q: "土圧計算における「上載荷重(q)」の影響は、土圧分布にどう反映される？", a: ["三角形分布の底辺が増える", "全深さにわたって一定の等分布（矩形）が加わる", "変化しない", "放物線になる"], c: 2, e: "荷重qに土圧係数Kを掛けた分が、深さに関係なく一定に加算されるわね。" },
-    { q: "技術士として、設計で用いる土圧定数（φやc）を決定する際に最も重視すべきは？", a: ["教科書の標準値", "過年度の類似図面", "当該現場の土質試験結果と地盤の不確実性の考慮", "上司の勘"], c: 3, e: "試験値は大事だけど、サンプリングの乱れやバラツキがある。それをどう工学的に判断するかがユウキの腕の見せ所よ。"],
+    { q: "技術士として、設計で用いる土圧定数（φやc）を決定する際に最も重視すべきは？", a: ["教科書の標準値", "過年度の類似図面", "当該現場の土質試験結果と地盤の不確実性の考慮", "上司の勘"], c: 3, e: "試験値は大事だけど、サンプリングの乱れやバラツキがある。それをどう工学的に判断するかがユウキの腕の見せ所よ。" }
 ];
 
 let cur = 0;
 
 function loadQ() {
     const data = quizData[cur];
-    document.getElementById('q-text').innerText = (cur+1) + ". " + data.q;
-    document.getElementById('progress').innerText = (cur+1) + " / " + quizData.length;
+    const qText = document.getElementById('q-text');
+    const progress = document.getElementById('progress');
     const opts = document.getElementById('options');
+
+    if(!qText || !opts) return;
+
+    qText.innerText = (cur+1) + ". " + data.q;
+    progress.innerText = (cur+1) + " / " + quizData.length;
+    
     opts.innerHTML = '';
     data.a.forEach((t, i) => {
         const b = document.createElement('button');
@@ -136,7 +143,8 @@ function nextQ() {
     loadQ();
 }
 
-loadQ();
+// 読み込み完了後に開始
+window.onload = loadQ;
 </script>
 </body>
 </html>
